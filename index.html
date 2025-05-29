@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Trello-like Task Tracker</title>
+  <style>
+    :root {
+      --bg-light: #e2e4e6;
+      --list-bg-light: #ebecf0;
+      --card-bg-light: #fff;
+      --text-light: #000;
+      --bg-dark: #1a1a1a;
+      --list-bg-dark: #2e2e2e;
+      --card-bg-dark: #3e3e3e;
+      --text-dark: #f0f0f0;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-light);
+      color: var(--text-light);
+      transition: background-color 0.5s ease, color 0.5s ease;
+    }
+    body.dark-mode {
+      background-color: var(--bg-dark);
+      color: var(--text-dark);
+    }
+    #controls {
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #controls button,
+    #controls select,
+    #controls input[type=file] {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    body.dark-mode #controls button,
+    body.dark-mode #controls select {
+      background: #3e3e3e;
+      color: var(--text-dark);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    #board,
+    #archive-board {
+      display: flex;
+      align-items: flex-start;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+    .list {
+      background-color: var(--list-bg-light);
+      border-radius: 8px;
+      width: 272px;
+      margin: 0 20px 0 0;
+      padding: 10px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      transition: background-color 0.5s ease, color 0.5s ease;
+      position: relative;
+      flex-shrink: 0;
+    }
+    body.dark-mode .list {
+      background-color: var(--list-bg-dark);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .list-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .menu-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: inherit;
+    }
+    .dropdown-menu {
+      position: absolute;
+      top: 32px;
+      right: 10px;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+      display: none;
+      flex-direction: column;
+      min-width: 120px;
+      overflow: hidden;
+      z-index: 100;
+    }
+    .dropdown-menu button {
+      background: none;
+      border: none;
+      padding: 8px;
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      font-size: 14px;
+    }
+    .dropdown-menu button:hover {
+      background: #f4f5f7;
+    }
+    .card {
+      background: var(--card-bg-light);
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 0 rgba(9,30,66,.25);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+    body.dark-mode .card {
+      background: var(--card-bg-dark);
+      color: var(--text-dark);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.5);
+    }
+    .complete-btn {
+      background: none;
+      border: none;
+      color: #5aac44;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .delete-btn {
+      background: #e74c3c;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 6px;
+    }
+    #wallpaper-upload { position: absolute; left: -9999px; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <button id="add-list" disabled>+ Add List</button>
+    <button id="toggle-archive" disabled>Show Archived</button>
+    <button id="delete-all-archived" disabled>Delete All Archived</button>
+    <button id="toggle-theme" disabled>Dark Mode</button>
+    <label>
+      Wallpaper:
+      <select id="wallpaper-select" disabled>
+        <option value="default">Default</option>
+        <option value="sunset">Sunset</option>
+        <option value="ocean">Ocean</option>
+        <option value="forest">Forest</option>
+        <option value="custom">Upload...</option>
+      </select>
+    </label>
+    <input type="file" id="wallpaper-upload" accept="image/*" disabled>
+  </div>
+
+  <div id="board"></div>
+  <h2 id="archive-heading" style="display:none;">Archived Lists</h2>
+  <div id="archive-board" style="display:none;"></div>
+
+  <script>
+    const DB_NAME = 'trelloClone';
+    const DB_VERSION = 1;
+    let db, showArchive = false;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = e => {
+          db = e.target.result;
+          if (!db.objectStoreNames.contains('lists')) {
+            const store = db.createObjectStore('lists', { keyPath: 'id' });
+            store.createIndex('archived', 'archived', { unique: false });
+          }
+        };
+        request.onsuccess = () => { db = request.result; resolve(); };
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function getLists(flag) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('lists', 'readonly');
+        const store = tx.objectStore('lists');
+        const idx = store.index('archived');
+        idx.getAll(IDBKeyRange.only(flag)).onsuccess = e => resolve(e.target.result);
+        idx.getAll(IDBKeyRange.only(flag)).onerror = e => reject(e.target.error);
+      });
+    }
+
+    function saveList(list) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('lists', 'readwrite');
+        const store = tx.objectStore('lists');
+        store.put(list).onsuccess = () => resolve();
+        store.put(list).onerror = e => reject(e.target.error);
+      });
+    }
+
+    function deleteList(id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('lists', 'readwrite');
+        const store = tx.objectStore('lists');
+        store.delete(id).onsuccess = () => resolve();
+        store.delete(id).onerror = e => reject(e.target.error);
+      });
+    }
+
+    const wallpapers = {
+      default: 'none',
+      sunset: 'linear-gradient(to right,#ff7e5f,#feb47b)',
+      ocean: 'linear-gradient(to right,#2193b0,#6dd5ed)',
+      forest: 'linear-gradient(to right,#134e5e,#71b280)'
+    };
+
+    function applyWallpaper(type, data) {
+      document.body.style.backgroundImage = '';
+      document.body.style.backgroundColor = '';
+      document.body.style.backgroundSize = '';
+      document.body.style.backgroundPosition = '';
+      document.body.style.backgroundRepeat = '';
+
+      if (type === 'custom' && data) {
+        const controlsBottom = document.getElementById('controls').getBoundingClientRect().bottom;
+        document.body.style.backgroundImage = `url(${data})`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundPosition = `center ${controlsBottom}px`;
+        document.body.style.backgroundRepeat = 'no-repeat';
+      } else if (type === 'default') {
+        document.body.style.backgroundColor = document.body.classList.contains('dark-mode') ? 'var(--bg-dark)' : 'var(--bg-light)';
+      } else {
+        document.body.style.backgroundImage = wallpapers[type];
+      }
+    }
+
+    function createListElement(list, isArchived) {
+      const listEl = document.createElement('div');
+      listEl.className = 'list';
+
+      const headerDiv = document.createElement('div');
+      headerDiv.className = 'list-header';
+      const title = document.createElement('h3');
+      title.textContent = list.title;
+      const menuBtn = document.createElement('button');
+      menuBtn.className = 'menu-btn';
+      menuBtn.textContent = '⋯';
+      headerDiv.append(title, menuBtn);
+      listEl.appendChild(headerDiv);
+
+      const dropdown = document.createElement('div');
+      dropdown.className = 'dropdown-menu';
+      if (!isArchived) {
+        const addCard = document.createElement('button'); addCard.textContent = 'Add Card';
+        addCard.onclick = async () => { const c = prompt('Card title:'); if (c) { list.cards.push({ id: Date.now().toString(), content: c }); await saveList(list); render(); }};
+        const archiveList = document.createElement('button'); archiveList.textContent = 'Archive List';
+        archiveList.onclick = async () => { list.archived = 1; await saveList(list); render(); };
+        dropdown.append(addCard, archiveList);
+      } else {
+        const deleteListBtn = document.createElement('button'); deleteListBtn.textContent = 'Delete List'; deleteListBtn.onclick = async () => { if (confirm('Delete this list?')) { await deleteList(list.id); render(); }};
+        dropdown.append(deleteListBtn);
+      }
+      menuBtn.onclick = () => { dropdown.style.display = dropdown.style.display === 'flex' ? 'none' : 'flex'; };
+      listEl.appendChild(dropdown);
+
+      const cardsDiv = document.createElement('div');
+      cardsDiv.className = 'cards';
+      cardsDiv.addEventListener('dragover', e => e.preventDefault());
+      cardsDiv.addEventListener('drop', async e => {
+        e.preventDefault();
+        const cid = e.dataTransfer.getData('cardId');
+        const sid = e.dataTransfer.getData('listId');
+        if (!cid || sid === list.id) return;
+        const src = (await getLists(0)).find(l => l.id === sid);
+        const card = src.cards.find(c => c.id === cid);
+        src.cards = src.cards.filter(c => c.id !== cid);
+        await saveList(src);
+        list.cards.push(card);
+        await saveList(list);
+        render();
+      });
+
+      list.cards.forEach(card => {
+        const cardEl = document.createElement('div');
+        cardEl.className = 'card';
+        const txt = document.createElement('span');
+        txt.textContent = card.content;
+        cardEl.appendChild(txt);
+        if (!isArchived) {
+          const btn = document.createElement('button'); btn.textContent = '✓'; btn.className = 'complete-btn';
+          btn.onclick = async () => { list.cards = list.cards.filter(c => c.id !== card.id); await saveList(list); render(); };
+          cardEl.append(btn);
+          cardEl.draggable = true;
+          cardEl.addEventListener('dragstart', e => { e.dataTransfer.setData('cardId', card.id); e.dataTransfer.setData('listId', list.id); });
+        }
+        cardsDiv.append(cardEl);
+      });
+      listEl.append(cardsDiv);
+
+      return listEl;
+    }
+
+    async function render() {
+      const board = document.getElementById('board'); board.innerHTML = '';
+      (await getLists(0)).forEach(l => board.appendChild(createListElement(l, false)));
+      const archived = await getLists(1);
+      const ab = document.getElementById('archive-board');
+      const ah = document.getElementById('archive-heading');
+      const tb = document.getElementById('toggle-archive');
+      const dbtn = document.getElementById('delete-all-archived');
+      dbtn.disabled = archived.length === 0;
+      if (showArchive) {
+        ah.style.display = 'block'; ab.style.display = 'flex'; ab.innerHTML = '';
+        archived.forEach(l => ab.appendChild(createListElement(l, true)));
+        tb.textContent = `Hide Archived (${archived.length})`;
+      } else {
+        ah.style.display = 'none'; ab.style.display = 'none';
+        tb.textContent = archived.length ? `Show Archived (${archived.length})` : 'Show Archived';
+      }
+    }
+
+    initDB().then(() => {
+      ['add-list','toggle-archive','delete-all-archived','toggle-theme','wallpaper-select','wallpaper-upload'].forEach(id => document.getElementById(id).disabled = false);
+      document.getElementById('add-list').onclick = async () => { const t = prompt('List title:'); if (t) await saveList({id:Date.now().toString(),title:t,cards:[],archived:0}); render(); };
+      document.getElementById('toggle-archive').onclick = () => { showArchive = !showArchive; render(); };
+      document.getElementById('delete-all-archived').onclick = async () => { if (confirm('Delete all archived lists?')) { for (const l of await getLists(1)) await deleteList(l.id); showArchive=false; render(); }};
+      const themeBtn = document.getElementById('toggle-theme'); const applyTheme = mode => { document.body.classList[mode==='dark'?'add':'remove']('dark-mode'); themeBtn.textContent = mode==='dark'?'Light Mode':'Dark Mode'; localStorage.setItem('theme',mode); };
+      themeBtn.onclick = () => applyTheme(document.body.classList.contains('dark-mode')?'light':'dark'); applyTheme(localStorage.getItem('theme')||'light');
+      const ws = document.getElementById('wallpaper-select'), wu = document.getElementById('wallpaper-upload');
+      ws.onchange = e => { if (e.target.value==='custom') wu.click(); else { localStorage.setItem('wallpaperType',e.target.value); localStorage.removeItem('wallpaperImage'); applyWallpaper(e.target.value); }};
+      wu.onchange = e => { const f=e.target.files[0]; if (!f) return; const r=new FileReader(); r.onload=ev=>{ localStorage.setItem('wallpaperType','custom'); localStorage.setItem('wallpaperImage',ev.target.result); applyWallpaper('custom',ev.target.result); }; r.readAsDataURL(f); };
+      const st=localStorage.getItem('wallpaperType')||'default', si=localStorage.getItem('wallpaperImage'); document.getElementById('wallpaper-select').value=st; applyWallpaper(st,si);
+      render();
+    }).catch(console.error);
+  </script>
+</body>
+</html>
