@@ -704,7 +704,7 @@ function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   document.querySelectorAll('.overlay, .sheet, .conf').forEach(el => el.remove());
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const parts = location.hash.replace(/^#\/?/, '').split(/[\/-]/);
   app.innerHTML = '';
   window.scrollTo(0, 0);
   if (!S.welcomed) return welcome();
@@ -714,14 +714,14 @@ function route() {
     case 'abc': return alphabet();
     case 'play': return play();
     case 'game': return ({ speed: speedGame, match: matchGame, build: buildGame })[parts[1]]?.() ?? home();
-    case 'settings': return settings();
+    case 'options': case 'settings': return settings();
     default: return home();
   }
 }
 function nav(on) {
-  const items = [['', '🏠', 'Learn'], ['abc', '🔤', 'Азбука'], ['play', '🎮', 'Play'], ['settings', '⚙️', 'Settings']];
+  const items = [['learn', '🏠', 'Learn'], ['abc', '🔤', 'Азбука'], ['play', '🎮', 'Play'], ['options', '⚙️', 'Settings']];
   return h('nav', { class: 'nav' }, h('div', { class: 'nav-inner' },
-    items.map(([r, i, t]) => h('button', { class: on === r ? 'on' : '', onclick: () => go('#/' + r) }, h('span', null, i), t))));
+    items.map(([r, i, t]) => h('button', { class: on === r ? 'on' : '', onclick: () => go('#' + r) }, h('span', null, i), t))));
 }
 function statsBar() {
   return h('div', { class: 'stats' },
@@ -744,7 +744,7 @@ function welcome() {
         h('div', { class: 'ex' }, h('span', { class: 'e' }, '🎮'), h('div', null, h('b', null, 'Games'), h('div', { class: 'm' }, 'Speed rounds, memory match and word building'))),
         h('div', { class: 'ex' }, h('span', { class: 'e' }, '✈️'), h('div', null, h('b', null, 'Works offline'), h('div', { class: 'm' }, 'No internet, no account, no ads'))))),
     h('div', { class: 'spacer' }),
-    h('button', { class: 'btn', onclick: () => { S.welcomed = true; save(); sfx.win(); go('#/'); } }, 'Let’s go! · Хајде!')));
+    h('button', { class: 'btn', onclick: () => { S.welcomed = true; save(); sfx.win(); go('#learn'); } }, 'Let’s go! · Хајде!')));
 }
 
 function home() {
@@ -773,7 +773,7 @@ function home() {
     h('div', { class: 'goal' },
       h('div', { class: 'row' }, h('span', null, tx >= DAILY_GOAL ? '✅ Daily goal reached!' : '🎯 Daily goal'), h('span', null, `${Math.min(tx, DAILY_GOAL)} / ${DAILY_GOAL} XP`)),
       h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, tx / DAILY_GOAL * 100)}%` }))),
-    path), nav(''));
+    path), nav('learn'));
 }
 
 function lessonSheet(les) {
@@ -787,14 +787,14 @@ function lessonSheet(les) {
       h('p', { class: 'lead' }, les.sub),
       ...body,
       st ? h('p', null, 'Best: ', '⭐'.repeat(st) + '☆'.repeat(3 - st)) : null),
-    close => h('button', { class: 'btn mt', onclick: () => { close(); go('#/lesson/' + les.id); } }, st ? 'Practice again' : 'Start lesson'),
+    close => h('button', { class: 'btn mt', onclick: () => { close(); go('#lesson-' + les.id); } }, st ? 'Practice again' : 'Start lesson'),
     close => h('button', { class: 'btn ghost', onclick: close }, 'Not now'));
 }
 
 function startLesson(id) {
   const les = LESSONS.find(l => l.id === id);
   const i = LESSONS.indexOf(les);
-  if (!les || !unlocked(i)) return go('#/');
+  if (!les || !unlocked(i)) return go('#learn');
   runLesson(les, lessonPlan(les));
 }
 
@@ -809,8 +809,8 @@ function runLesson(les, plan) {
   cleanup = () => { alive = false; };
 
   const quit = () => (doneCount || intro.length < plan.intro.length)
-    ? confirmBox('Quit this lesson? Your progress in it will be lost.', 'Quit', () => go(les ? '#/' : '#/play'))
-    : go(les ? '#/' : '#/play');
+    ? confirmBox('Quit this lesson? Your progress in it will be lost.', 'Quit', () => go(les ? '#learn' : '#play'))
+    : go(les ? '#learn' : '#play');
 
   function frame(pct, ...content) {
     app.innerHTML = '';
@@ -879,8 +879,8 @@ function runLesson(les, plan) {
           h('div', { class: 'box', style: 'background:var(--red)' }, h('div', null, 'Streak'), h('div', null, '🔥 ' + streakNow())))),
       h('div', { class: 'spacer' }),
       nextLes && unlocked(LESSONS.indexOf(nextLes)) && !stars(nextLes.id)
-        ? h('button', { class: 'btn', onclick: () => go('#/lesson/' + nextLes.id) }, 'Next: ' + nextLes.title + ' →') : null,
-      h('button', { class: 'btn ghost', style: 'margin-top:12px', onclick: () => go(les ? '#/' : '#/play') }, 'Continue')));
+        ? h('button', { class: 'btn', onclick: () => go('#lesson-' + nextLes.id) }, 'Next: ' + nextLes.title + ' →') : null,
+      h('button', { class: 'btn ghost', style: 'margin-top:12px', onclick: () => go(les ? '#learn' : '#play') }, 'Continue')));
   }
 
   nextIntro();
@@ -1077,10 +1077,10 @@ function play() {
     statsBar(),
     h('h1', null, 'Play ', cy('& вежбај')),
     h('p', { class: 'lead' }, 'Games use the ', h('b', null, pool.length), ' letters you’ve unlocked so far: ', cy(pool.map(l => BY[l].U).join(' '))),
-    g('⚡', '#ffe3a3', 'Speed Round', '60 seconds. How many letters can you get? Build combos!', S.best.speed ? '🏆 ' + S.best.speed : '', '#/game/speed'),
-    g('🃏', '#cfe2fb', 'Memory Match', 'Flip cards and match Cyrillic to Latin — or words to pictures.', S.best.match ? '🏆 ' + S.best.match + ' moves' : '', '#/game/match'),
-    g('🧩', '#d6f3e1', 'Word Builder', 'Spell words with letter tiles. 3 lives — how far can you go?', S.best.build ? '🏆 ' + S.best.build : '', '#/game/build'),
-    g('🔁', '#fbd5d7', 'Quick Review', 'A short mixed session focused on the letters you miss most.', '', '#/review')), nav('play'));
+    g('⚡', '#ffe3a3', 'Speed Round', '60 seconds. How many letters can you get? Build combos!', S.best.speed ? '🏆 ' + S.best.speed : '', '#game-speed'),
+    g('🃏', '#cfe2fb', 'Memory Match', 'Flip cards and match Cyrillic to Latin — or words to pictures.', S.best.match ? '🏆 ' + S.best.match + ' moves' : '', '#game-match'),
+    g('🧩', '#d6f3e1', 'Word Builder', 'Spell words with letter tiles. 3 lives — how far can you go?', S.best.build ? '🏆 ' + S.best.build : '', '#game-build'),
+    g('🔁', '#fbd5d7', 'Quick Review', 'A short mixed session focused on the letters you miss most.', '', '#review')), nav('play'));
 }
 
 /* ---------- game: speed round ---------- */
@@ -1133,10 +1133,10 @@ function speedGame() {
     if (isBest) S.best.speed = score;
     addXP(Math.min(40, right * 2)); save();
     sfx.win(); if (isBest) confetti();
-    gameOver('⚡', isBest ? 'New high score!' : 'Time’s up!', [['Score', score, 'var(--gold)'], ['Correct', right, 'var(--green)'], ['Best', S.best.speed, 'var(--red)']], '#/game/speed');
+    gameOver('⚡', isBest ? 'New high score!' : 'Time’s up!', [['Score', score, 'var(--gold)'], ['Correct', right, 'var(--green)'], ['Best', S.best.speed, 'var(--red)']], '#game-speed');
   }
   app.append(h('div', { class: 'screen full' },
-    h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#/play') }, '✕'), h('b', null, 'Speed Round')),
+    h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#play') }, '✕'), h('b', null, 'Speed Round')),
     hud, h('div', { class: 'timer' }, timer), area));
   area.append(h('div', { class: 'card' }, h('div', { class: 'emoji' }, '⚡'), h('h2', null, 'Ready?'),
     h('p', { class: 'lead' }, 'Match letters and sounds as fast as you can. Every 3 in a row raises your combo multiplier!'),
@@ -1152,7 +1152,7 @@ function gameOver(icon, title, boxes, again) {
       h('div', { class: 'boxes' }, boxes.map(([k, v, c]) => h('div', { class: 'box', style: 'background:' + c }, h('div', null, k), h('div', null, v))))),
     h('div', { class: 'spacer' }),
     h('button', { class: 'btn', onclick: () => go(again) }, 'Play again'),
-    h('button', { class: 'btn ghost', style: 'margin-top:12px', onclick: () => go('#/play') }, 'Back')));
+    h('button', { class: 'btn ghost', style: 'margin-top:12px', onclick: () => go('#play') }, 'Back')));
 }
 
 /* ---------- game: memory match ---------- */
@@ -1196,14 +1196,14 @@ function matchGame() {
     if (isBest) S.best[key] = moves;
     addXP(20); save();
     sfx.win(); confetti();
-    setTimeout(() => gameOver('🃏', isBest ? 'New record!' : 'All matched!', [['Moves', moves, 'var(--gold)'], ['Pairs', 6, 'var(--green)'], ['Best', S.best[key], 'var(--red)']], '#/game/match'), 600);
+    setTimeout(() => gameOver('🃏', isBest ? 'New record!' : 'All matched!', [['Moves', moves, 'var(--gold)'], ['Pairs', 6, 'var(--green)'], ['Best', S.best[key], 'var(--red)']], '#game-match'), 600);
   }
   drawHud();
   const seg = h('div', { class: 'seg' },
     h('button', { class: matchMode === 'letters' ? 'on' : '', onclick: () => { matchMode = 'letters'; route(); } }, 'Letters'),
     h('button', { class: matchMode === 'words' ? 'on' : '', onclick: () => { if (words.length < 6) return toast('Finish more lessons to unlock word mode!'); matchMode = 'words'; route(); } }, 'Words'));
   app.append(h('div', { class: 'screen full' },
-    h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#/play') }, '✕'), h('b', null, 'Memory Match')),
+    h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#play') }, '✕'), h('b', null, 'Memory Match')),
     seg, hud, grid));
 }
 
@@ -1220,7 +1220,7 @@ function buildGame() {
     const w = bag.pop();
     app.innerHTML = '';
     app.append(h('div', { class: 'screen full' },
-      h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#/play') }, '✕'), h('b', null, 'Word Builder')),
+      h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#play') }, '✕'), h('b', null, 'Word Builder')),
       h('div', { class: 'hud' }, h('span', null, '🧩 ', score), h('span', null, '❤️'.repeat(lives) + '🤍'.repeat(3 - lives))),
       renderQ(Q.build(w, pool), (ok, detail) => {
         if (ok) { score++; sfx.good(); w.letters.forEach(l => rec(l, true)); } else { lives--; sfx.bad(); }
@@ -1232,7 +1232,7 @@ function buildGame() {
     if (isBest) S.best.build = score;
     addXP(Math.min(40, score * 4)); save();
     sfx.win(); if (isBest) confetti();
-    gameOver('🧩', isBest ? 'New high score!' : 'Game over!', [['Words', score, 'var(--gold)'], ['XP', '+' + Math.min(40, score * 4), 'var(--green)'], ['Best', S.best.build, 'var(--red)']], '#/game/build');
+    gameOver('🧩', isBest ? 'New high score!' : 'Game over!', [['Words', score, 'var(--gold)'], ['XP', '+' + Math.min(40, score * 4), 'var(--green)'], ['Best', S.best.build, 'var(--red)']], '#game-build');
   }
   round();
 }
@@ -1260,7 +1260,7 @@ function settings() {
       row('Best streak', null, h('b', null, '🔥 ' + S.streak.best)),
       row('Lessons completed', null, h('b', null, `${LESSONS.filter(l => stars(l.id)).length} / ${LESSONS.length}`)),
       row('Reset progress', 'Start over from the very beginning', h('button', { class: 'btn red', style: 'width:auto;padding:10px 14px;font-size:14px', onclick: () =>
-        confirmBox('Erase all progress? This can’t be undone.', 'Erase everything', () => { localStorage.removeItem(KEY); S = clone(DEFAULTS); go('#/'); }) }, 'Reset'))),
+        confirmBox('Erase all progress? This can’t be undone.', 'Erase everything', () => { localStorage.removeItem(KEY); S = clone(DEFAULTS); go('#learn'); }) }, 'Reset'))),
     h('h2', null, standalone ? '✅ Installed' : '📲 Use it offline'),
     h('div', { class: 'set help' },
       standalone ? h('p', null, 'You’re running the installed app — it works without internet.') : null,
@@ -1269,16 +1269,18 @@ function settings() {
       h('h3', null, 'Android (Chrome)'),
       h('ol', null, h('li', null, 'Tap the ⋮ menu.'), h('li', null, 'Choose “Install app” or “Add to Home screen”.'), h('li', null, 'Open it from your home screen — no internet needed.')),
       h('p', { style: 'color:var(--muted);font-size:13px' }, 'Your progress is saved on this device only.')),
-    h('p', { class: 'center', style: 'color:var(--muted);font-size:13px' }, cy('Срећно!'), ' (Good luck!) — made with 🦔')), nav('settings'));
+    h('p', { class: 'center', style: 'color:var(--muted);font-size:13px' }, cy('Срећно!'), ' (Good luck!) — made with 🦔')), nav('options'));
 }
 
 /* ======================================================================
    START
    ====================================================================== */
 route();
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-}
+try {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} });
+  }
+} catch {} // sandboxed frames (e.g. Claude artifacts) refuse service workers
 </script>
 </body>
 </html>
