@@ -241,6 +241,43 @@ p.lead { color: var(--muted); margin: 0 0 14px; line-height: 1.45; }
 .toast { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-weight: 700; z-index: 60; animation: fade .2s; max-width: 90vw; text-align: center; }
 .conf { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; border-radius: 2px; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+/* ---------- reading room ---------- */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.chips button { border: 2px solid var(--border); background: var(--surface); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px; color: var(--muted); min-height: 40px; }
+.chips button.on { background: var(--blue-l); border-color: var(--blue-l); color: #fff; }
+.read-item b .cy { font-size: 18px; }
+.meta { color: var(--muted); font-size: 12px; font-weight: 700; }
+small.meta { margin-top: 4px; }
+.dots { color: var(--gold-d); letter-spacing: 1px; }
+.read-card { padding: 18px 16px 16px; margin-bottom: 14px; }
+.read-card h1 { font-size: 26px; text-wrap: balance; }
+.author { margin-top: 6px; font-weight: 700; color: var(--red); }
+.reading { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); padding: 18px 18px 6px; margin-bottom: 14px; }
+.stanza { margin-bottom: 18px; }
+.line { font-size: 21px; line-height: 1.55; }
+.verse .line { font-size: 22px; }
+.reading:not(.verse) .line { font-size: 19px; line-height: 1.7; }
+.w { cursor: pointer; border-radius: 6px; transition: background .15s; }
+.w:active, .w:hover { background: var(--accent-soft, #fff1d6); background: #ffe7a8; color: #20232a; }
+.latline { font-size: 14px; color: var(--blue); font-weight: 600; margin: -2px 0 4px; }
+.speaker { font-weight: 800; color: var(--red); font-size: 14px; text-transform: uppercase; letter-spacing: .5px; margin-top: 4px; }
+.trans { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-style: italic; font-size: 15px; line-height: 1.5; }
+.trans .speaker { font-style: normal; font-size: 12px; }
+.wordpop { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto; background: var(--text); color: var(--bg); border-radius: 18px; padding: 14px 48px 14px 16px; z-index: 35; box-shadow: 0 10px 30px rgba(0,0,0,.3); animation: up .2s ease-out; }
+.wordpop[hidden] { display: none; }
+.wordpop .pw { font-size: 26px; font-weight: 800; }
+.wordpop .pl { color: var(--gold); font-size: 18px; }
+.wordpop .pm { margin-top: 4px; font-size: 16px; }
+.wordpop .x { position: absolute; top: 8px; right: 8px; color: var(--bg); opacity: .7; }
+.gloss { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 4px 16px; margin-bottom: 12px; }
+.gloss summary { font-weight: 800; padding: 12px 0; cursor: pointer; }
+.gl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 15px; align-items: baseline; }
+.gl .cy { font-weight: 700; font-size: 17px; }
+.gl .pl { color: var(--blue); font-weight: 600; }
+.screen.reader { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+.source { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 6px 0 18px; }
+.source a { color: var(--blue-l); font-weight: 700; }
+.nav button { font-size: 11px; }
 .phr { text-align: left; }
 .phr .ex .cy { font-size: 20px; }
 .center { text-align: center; }
@@ -414,6 +451,404 @@ const FACTS = [
 ];
 
 /* ======================================================================
+   READING ROOM — real Serbian texts.
+   Poems and the Nušić excerpt are verbatim from Serbian Wikisource (public domain).
+   News items are short easy-Serbian retellings of real RTS reports (facts from RTS,
+   wording written for this app), each linking to the original article.
+   Text format: one line per line of text, blank line between stanzas/paragraphs,
+   a line starting with "@" is a speaker name.
+   ====================================================================== */
+const READINGS = [
+  {
+    id: 'jezko', kind: 'easy', level: 1, emoji: '🦔',
+    title: 'Здраво, ја сам Јежко!', en: 'Hello, I’m Ježko!',
+    source: 'Written for Азбука — a warm-up before the real texts',
+    text: `Здраво! Ја сам Јежко.
+Ја сам јеж. Живим у шуми.
+Волим јабуке и грожђе.
+Мој пријатељ је зец.
+Он је брз, а ја сам спор.
+Али ја сам јак! Ћао!`,
+    tr: `Hello! I am Ježko.
+I am a hedgehog. I live in the forest.
+I love apples and grapes.
+My friend is a rabbit.
+He is fast, and I am slow.
+But I am strong! Bye!`,
+    gloss: [['живим','I live'], ['волим','I love'], ['пријатељ','friend'], ['брз','fast'], ['спор','slow'], ['али','but']],
+  },
+  {
+    id: 'beograd', kind: 'easy', level: 1, emoji: '🏙️',
+    title: 'Београд', en: 'Belgrade',
+    source: 'Written for Азбука',
+    text: `Београд је главни град Србије.
+Кроз Београд теку две реке: Сава и Дунав.
+На брду изнад река је тврђава Калемегдан.
+Људи воле да шетају Кнез Михаиловом улицом.
+Београд ноћу никад не спава!`,
+    tr: `Belgrade is the capital of Serbia.
+Two rivers flow through Belgrade: the Sava and the Danube.
+On the hill above the rivers is Kalemegdan fortress.
+People love to stroll along Knez Mihailova Street.
+Belgrade never sleeps at night!`,
+    gloss: [['главни град','capital city'], ['теку','(they) flow'], ['реке','rivers'], ['брду','hill'], ['тврђава','fortress'], ['шетају','(they) stroll'], ['улицом','along the street'], ['ноћу','at night'], ['никад','never'], ['спава','sleeps']],
+  },
+  {
+    id: 'cevapi', kind: 'easy', level: 1, emoji: '🥙',
+    title: 'Ћевапи', en: 'Ćevapi',
+    source: 'Written for Азбука',
+    text: `Ћевапи су омиљено јело у Србији.
+То су мале кобасице од млевеног меса.
+Једу се у лепињи, са сецканим луком.
+Уз њих иде и кајмак.
+Пријатно!`,
+    tr: `Ćevapi are a favourite dish in Serbia.
+They are small sausages made of minced meat.
+They are eaten in flatbread (lepinja), with chopped onion.
+Kajmak (a creamy dairy spread) goes with them too.
+Enjoy your meal!`,
+    gloss: [['омиљено','favourite'], ['јело','dish'], ['кобасице','sausages'], ['млевеног','minced'], ['лепињи','flatbread'], ['сецканим','chopped'], ['луком','onion'], ['кајмак','kajmak (creamy spread)']],
+  },
+  {
+    id: 'svet', kind: 'poem', level: 1, emoji: '🌍',
+    title: 'Ала је леп овај свет', en: 'Oh, How Lovely Is This World',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Ала_је_леп_овај_свет',
+    text: `Ала је леп
+Овај свет,
+Онде поток,
+Овде цвет;
+Тамо њива,
+Овде сад,
+Ено сунце,
+Ево хлад!
+Тамо Дунав,
+Злата пун,
+Онде трава,
+Овде жбун,
+Славуј песмом
+љуља луг.
+Ја га слушам
+И мој друг.`,
+    tr: `Oh, how lovely
+is this world,
+there a brook,
+here a flower;
+over there a field,
+here an orchard,
+yonder the sun,
+here the shade!
+There the Danube,
+full of gold,
+there the grass,
+here a bush,
+the nightingale with its song
+rocks the grove.
+I listen to it,
+and so does my friend.`,
+    gloss: [['ала','oh, how (exclamation)'], ['леп','lovely, beautiful'], ['свет','world'], ['онде / тамо','there'], ['овде','here'], ['поток','brook'], ['њива','field'], ['сад','orchard'], ['хлад','shade'], ['злата пун','full of gold'], ['жбун','bush'], ['славуј','nightingale'], ['луг','grove'], ['друг','friend']],
+  },
+  {
+    id: 'kisa', kind: 'poem', level: 1, emoji: '🌧️',
+    title: 'Киша', en: 'Rain',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Киша_(Јован_Јовановић_Змај)',
+    text: `Кишо, мати,
+благодати!
+Падај, падај,
+прах утоли,
+дај живота
+гори, доли.
+
+Кишо, мати,
+благодати!
+Покваси ми
+цвеће мило
+не би л' јоште
+лепше било.
+
+Кишо, мати,
+благодати!
+И поток те
+чека вити,
+па ће боље
+жуборити.`,
+    tr: `Rain, our mother,
+blessing!
+Fall, fall,
+settle the dust,
+give life
+to hill and dale.
+
+Rain, our mother,
+blessing!
+Water my
+dear flowers
+so they might be
+even lovelier.
+
+Rain, our mother,
+blessing!
+The winding brook
+is waiting for you too,
+so it can
+babble all the better.`,
+    gloss: [['киша / кишо','rain / O rain'], ['мати','mother'], ['благодат','blessing'], ['падај','fall!'], ['прах','dust'], ['гори, доли','up and down (hill and dale)'], ['покваси','wet, water'], ['цвеће','flowers'], ['поток','brook'], ['жуборити','to babble (of water)']],
+  },
+  {
+    id: 'zaba', kind: 'poem', level: 2, emoji: '🐸',
+    title: 'Жаба чита новине', en: 'The Frog Reads the Newspaper',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Жаба_чита_новине',
+    text: `Седи жаба сама
+на листу локвања,
+од жаркога сунца
+штитом се заклања
+
+Да новине чита
+то вам слика каже
+ал' не мож' да нађе
+што јој очи траже.
+
+Знате већ о чему
+жабе бригу воде:
+хоће ли се скоро
+одселити роде.`,
+    tr: `A frog sits all alone
+on a water-lily leaf,
+shielding herself
+from the burning sun.
+
+That she’s reading the paper
+the picture tells you,
+but she can’t find
+what her eyes are looking for.
+
+You already know
+what frogs worry about:
+whether the storks
+will fly away soon.`,
+    gloss: [['седи','sits'], ['жаба','frog'], ['сама','alone'], ['локвањ','water lily'], ['сунце','sun'], ['новине','newspaper'], ['чита','reads'], ['очи','eyes'], ['брига','worry'], ['роде','storks']],
+  },
+  {
+    id: 'pacija', kind: 'poem', level: 2, emoji: '🦆',
+    title: 'Пачија школа', en: 'The Duckling School',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Пачија_школа',
+    text: `Јесте л' чули, кумо,
+Верујте, без шале -
+Отвара се школа
+За пачиће мале.
+
+Тако је и било,
+Верујте, без шале -
+Отворила се школа
+За пачиће мале.
+
+Сви пачићи дошли,
+На скамијам' стоје;
+Стари патак метно
+Наочаре своје.
+
+Све их је уписо
+У каталог, мале,
+Па их је прозиво -
+Верујте, без шале.
+
+Па се онда шето
+С озбиљношћу крутом;
+Учио их, учио
+И књигом и прутом.
+
+Учио их, учио
+Од среде до петка,
+Ал' се нису одмакли
+Даље од почетка.
+
+Није било успеха
+Учитељском труду,
+Цела мука његова
+Остаде залуду.
+
+Ништа више не научи
+Пачурлија та,
+Него што је и пре знала:
+Га, га, га, га, га!`,
+    tr: `Have you heard, dear neighbour,
+believe me, it’s no joke —
+a school is opening
+for little ducklings.
+
+And so it was,
+believe me, it’s no joke —
+a school opened
+for little ducklings.
+
+All the ducklings came,
+standing at their desks;
+the old drake put on
+his spectacles.
+
+He wrote all the little ones
+into the register,
+and then he called the roll —
+believe me, it’s no joke.
+
+Then he strolled about
+with stiff seriousness;
+he taught them and taught them
+with book and with cane.
+
+He taught them and taught them
+from Wednesday to Friday,
+but they got no further
+than the very beginning.
+
+The teacher’s effort
+had no success,
+all his toil
+was in vain.
+
+That little duck gang
+learned nothing more
+than what it already knew:
+Quack, quack, quack, quack, quack!`,
+    gloss: [['кума','godmother; friendly “dear neighbour”'], ['без шале','no joke'], ['школа','school'], ['пачићи','ducklings'], ['патак','drake (male duck)'], ['наочаре','glasses'], ['учио','taught'], ['књига','book'], ['среда','Wednesday'], ['петак','Friday'], ['почетак','beginning'], ['га, га','quack, quack']],
+  },
+  {
+    id: 'leptir', kind: 'poem', level: 2, emoji: '🦋',
+    title: 'Дете и лептир', en: 'The Child and the Butterfly',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Дете_и_лептир',
+    text: `@Дете
+Лептирићу, шаренчићу,
+ходи к мени амо!
+Ево имам лепу ружу,
+омириши само.
+
+@Лептир
+Ја бих дошо, ал' се бојим
+какве игле клете.
+Стиснућеш ме, пробошћеш ме,
+п' онда збогом, свете!
+
+@Дете
+Нећу, лепко, нећу, лепко,
+живота ми мога.
+Само хоћу да избројим
+кол'ко имаш нога.
+
+@Лептир
+Е, па то ти могу казат'
+и издаље малко:
+лептир има шест ножица.
+- А сад збогом, ранко!`,
+    tr: `@Child
+Little butterfly, colourful one,
+come over here to me!
+Look, I have a lovely rose,
+just smell it.
+
+@Butterfly
+I’d come, but I’m afraid
+of some cursed pin.
+You’ll squeeze me, you’ll pierce me,
+and then — goodbye, world!
+
+@Child
+I won’t, pretty one, I won’t,
+I swear on my life.
+I only want to count
+how many legs you have.
+
+@Butterfly
+Well, that I can tell you
+from a little way off:
+a butterfly has six little legs.
+— And now goodbye, little one!`,
+    gloss: [['лептир','butterfly'], ['шарен','colourful'], ['ходи','come!'], ['ружа','rose'], ['бојим се','I’m afraid'], ['игла','needle, pin'], ['збогом','goodbye (farewell)'], ['избројим','I count'], ['нога / ножица','leg / little leg'], ['шест','six']],
+  },
+  {
+    id: 'nusic', kind: 'prose', level: 3, emoji: '🎩',
+    title: 'Аутобиографија (одломак)', en: 'Autobiography (excerpt)',
+    author: 'Бранислав Нушић', source: 'Branislav Nušić (1864–1938), “Autobiography”, 1924 · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Аутобиографија/ОД_РОЂЕЊА_ДО_ПРВОГА_ЗУБА',
+    text: `Родио сам се у једној старој кућици, у близини београдске Саборне цркве. Та кућица доцније збрисана са земље и наместо ње се сад диже велика палата Народне банке, тако да су данас банчини трезори тачно тамо где је била соба у којој сам се ја родио.
+
+Родио сам се о поноћи, према чему се не би могло у биографији рећи: „Он је угледао светлост дана 8. октобра 1864. године“, већ: „Он је угледао светлост миликерц-свеће, 8. октобра 1864. године.“`,
+    tr: `I was born in an old little house near Belgrade’s Cathedral Church. That little house was later wiped off the face of the earth, and in its place now rises the great palace of the National Bank — so today the bank’s vaults are exactly where the room I was born in used to be.
+
+I was born at midnight, so my biography could not say: “He saw the light of day on 8 October 1864,” but rather: “He saw the light of a cheap stearin candle on 8 October 1864.”`,
+    gloss: [['родио сам се','I was born'], ['кућица','little house'], ['црква','church'], ['доцније','later (old-fashioned)'], ['палата','palace'], ['Народна банка','National Bank'], ['трезори','vaults'], ['соба','room'], ['поноћ','midnight'], ['светлост дана','daylight'], ['свећа','candle']],
+  },
+  {
+    id: 'pirot', kind: 'news', level: 2, emoji: '🧶',
+    title: 'Пиротски ћилим на листи Унеска', en: 'Pirot carpets join UNESCO’s list',
+    source: 'Easy Serbian retelling of an RTS report · 2 Dec 2026',
+    url: 'https://www.rts.rs/magazin/Zanimljivosti/6097324/pirotsko-cilimarstvo-na-uneskovoj-listi-nematerijalnog-kulturnog-nasledja.html',
+    text: `Пирот је град на југоистоку Србије. Тамо се ткају лепи ћилими од вуне. Ћилими имају много боја и посебне шаре.
+
+Унеско је уписао пиротско ћилимарство на своју листу нематеријалног културног наслеђа. Одлука је донета на састанку у Кини.
+
+Србија сада има седам елемената на тој листи.`,
+    tr: `Pirot is a town in south-eastern Serbia. Beautiful woollen carpets (kilims) are woven there. The carpets have many colours and special patterns.
+
+UNESCO has added Pirot carpet-weaving to its list of intangible cultural heritage. The decision was made at a meeting in China.
+
+Serbia now has seven entries on that list.`,
+    gloss: [['град','town, city'], ['југоисток','south-east'], ['ткају се','are woven'], ['ћилим','carpet, kilim'], ['вуна','wool'], ['боја','colour'], ['шара','pattern'], ['листа','list'], ['наслеђе','heritage'], ['одлука','decision'], ['састанак','meeting'], ['седам','seven']],
+  },
+  {
+    id: 'vreme', kind: 'news', level: 2, emoji: '🥶',
+    title: 'Хладан почетак децембра', en: 'A cold start to December',
+    source: 'Easy Serbian retelling of an RTS report · 2 Dec 2026',
+    url: 'https://www.rts.rs/vesti/vreme/6097265/decembar-u-debelom-minusu--nedeljko-todorovic-otkriva-kada-ce-popustiti-jutarnji-mrazevi.html',
+    text: `Децембар је почео веома хладно. У Сјеници је јутрос било минус 22 степена! На Копаонику је било минус пет.
+
+Метеоролог Недељко Тодоровић каже да ће прва половина месеца бити хладна. Од петка ће јутра бити мало топлија.
+
+За викенд ће можда понегде пасти мало снега, али неће бити проблема.`,
+    tr: `December has started very cold. This morning it was minus 22 degrees in Sjenica! On Kopaonik it was minus five.
+
+Meteorologist Nedeljko Todorović says the first half of the month will be cold. From Friday the mornings will be a little warmer.
+
+At the weekend a little snow may fall here and there, but it won’t cause problems.`,
+    gloss: [['хладно','cold'], ['јутрос','this morning'], ['степен','degree'], ['половина','half'], ['месец','month'], ['петак','Friday'], ['топлије','warmer'], ['викенд','weekend'], ['понегде','here and there'], ['снег','snow']],
+  },
+  {
+    id: 'loto', kind: 'news', level: 2, emoji: '🍀',
+    title: 'Срећа у Крагујевцу', en: 'Luck in Kragujevac',
+    source: 'Easy Serbian retelling of an RTS report · 1 Dec 2026',
+    url: 'https://www.rts.rs/magazin/Zanimljivosti/6097238/loto-joker-kragujevac.html',
+    text: `Један играч из Крагујевца освојио је велику награду у игри Лото џокер. Добио је 38.654.390 динара. То је око 330.000 евра!
+
+Листић је уплатио у уторак, 1. децембра. Државна лутрија Србије објавила је вест исте вечери.`,
+    tr: `A player from Kragujevac won a big prize in the Loto Joker game. He won 38,654,390 dinars. That’s about 330,000 euros!
+
+He bought the ticket on Tuesday, 1 December. The State Lottery of Serbia announced the news the same evening.`,
+    gloss: [['играч','player'], ['освојио је','won'], ['награда','prize'], ['игра','game'], ['добио је','got, received'], ['листић','ticket, slip'], ['уторак','Tuesday'], ['лутрија','lottery'], ['вест','news item'], ['вече','evening']],
+  },
+  {
+    id: 'ozon', kind: 'news', level: 3, emoji: '🛰️',
+    title: 'Велика озонска рупа', en: 'A big ozone hole',
+    source: 'Easy Serbian retelling of an RTS report · 2 Dec 2026',
+    url: 'https://www.rts.rs/magazin/priroda/6097136/nasa-esa-ozonska-rupa-2026-.html',
+    text: `Изнад Антарктика је ове године велика озонска рупа. Научници агенција НАСА и ЕСА кажу да је то једна од највећих рупа у последњих 48 година.
+
+Рупа је била велика око 27 милиона квадратних километара. То је више од целог Антарктика!
+
+Добра вест: то је природна појава. Озонски омотач наше планете полако се опоравља.`,
+    tr: `This year there is a big ozone hole above Antarctica. Scientists from the NASA and ESA agencies say it is one of the largest holes in the last 48 years.
+
+The hole was about 27 million square kilometres in size. That’s bigger than the whole of Antarctica!
+
+The good news: it is a natural phenomenon. Our planet’s ozone layer is slowly recovering.`,
+    gloss: [['изнад','above'], ['ове године','this year'], ['рупа','hole'], ['научници','scientists'], ['највећих','(of the) biggest'], ['милион','million'], ['више од','more than'], ['добра вест','good news'], ['природна појава','natural phenomenon'], ['омотач','layer, shell'], ['планета','planet'], ['опоравља се','is recovering']],
+  },
+];
+const KIND_LABEL = { easy: 'Easy read', poem: 'Poem', prose: 'Classic', news: 'News' };
+
+/* ======================================================================
    STORAGE
    ====================================================================== */
 const KEY = 'azbuka-sr-v1';
@@ -423,6 +858,7 @@ const DEFAULTS = {
   day: { date: null, xp: 0 },
   best: { speed: 0, match: 0, matchW: 0, build: 0 },
   settings: { sfx: true, voice: true, unlockAll: false },
+  read: {},
   welcomed: false,
 };
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -702,7 +1138,7 @@ function go(hash) { if (location.hash === hash) route(); else location.hash = ha
 window.addEventListener('hashchange', route);
 function route() {
   if (cleanup) { cleanup(); cleanup = null; }
-  document.querySelectorAll('.overlay, .sheet, .conf').forEach(el => el.remove());
+  document.querySelectorAll('.overlay, .sheet, .conf, .toast').forEach(el => el.remove());
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   const parts = location.hash.replace(/^#\/?/, '').split(/[\/-]/);
   app.innerHTML = '';
@@ -714,12 +1150,13 @@ function route() {
     case 'abc': return alphabet();
     case 'play': return play();
     case 'game': return ({ speed: speedGame, match: matchGame, build: buildGame })[parts[1]]?.() ?? home();
+    case 'read': return parts[1] ? reader(parts[1]) : readingList();
     case 'options': case 'settings': return settings();
     default: return home();
   }
 }
 function nav(on) {
-  const items = [['learn', '🏠', 'Learn'], ['abc', '🔤', 'Азбука'], ['play', '🎮', 'Play'], ['options', '⚙️', 'Settings']];
+  const items = [['learn', '🏠', 'Learn'], ['abc', '🔤', 'Азбука'], ['read', '📰', 'Читај'], ['play', '🎮', 'Play'], ['options', '⚙️', 'Settings']];
   return h('nav', { class: 'nav' }, h('div', { class: 'nav-inner' },
     items.map(([r, i, t]) => h('button', { class: on === r ? 'on' : '', onclick: () => go('#' + r) }, h('span', null, i), t))));
 }
@@ -1235,6 +1672,120 @@ function buildGame() {
     gameOver('🧩', isBest ? 'New high score!' : 'Game over!', [['Words', score, 'var(--gold)'], ['XP', '+' + Math.min(40, score * 4), 'var(--green)'], ['Best', S.best.build, 'var(--red)']], '#game-build');
   }
   round();
+}
+
+/* ---------- reading room ---------- */
+let readFilter = 'all';
+const readOpts = { lat: false, en: false };
+function levelDots(n) { return '●'.repeat(n) + '○'.repeat(3 - n); }
+
+function readingList() {
+  const filters = [['all', 'All'], ['easy', 'Easy'], ['poem', 'Poems'], ['news', 'News'], ['prose', 'Classics']];
+  const list = READINGS.filter(r => readFilter === 'all' || r.kind === readFilter);
+  const done = READINGS.filter(r => S.read[r.id]).length;
+  app.append(h('div', { class: 'screen' },
+    statsBar(),
+    h('h1', null, cy('Читај'), ' ', h('span', { style: 'color:var(--muted);font-size:18px' }, '· read')),
+    h('p', { class: 'lead' }, 'Real Serbian in Cyrillic: classic poems, a famous humorist and the news. Tap any word to see how it’s read and what it means. ', h('b', null, `${done} / ${READINGS.length} read.`)),
+    h('div', { class: 'chips' }, filters.map(([k, t]) => h('button', { class: readFilter === k ? 'on' : '', onclick: () => { readFilter = k; route(); } }, t))),
+    list.map(r => h('button', { class: 'game read-item', onclick: () => go('#read-' + r.id) },
+      h('span', { class: 'gi', style: `background:${({ easy: '#d6f3e1', poem: '#cfe2fb', prose: '#fbd5d7', news: '#ffe3a3' })[r.kind]}` }, r.emoji),
+      h('span', null,
+        h('b', null, cy(r.title)),
+        h('small', null, r.en),
+        h('small', { class: 'meta' }, KIND_LABEL[r.kind], ' · ', h('span', { class: 'dots', title: 'Difficulty' }, levelDots(r.level)), r.author ? [' · ', cy(r.author)] : null)),
+      S.read[r.id] ? h('span', { class: 'best' }, '✅') : null)),
+    h('p', { class: 'hint center', style: 'margin-top:18px' }, 'Poems and the Nušić excerpt are the original texts, from Serbian Wikisource (public domain). News items are short easy-Serbian versions of real RTS reports — tap through to read the full article on rts.rs when you’re online.')),
+    nav('read'));
+}
+
+function reader(id) {
+  const r = READINGS.find(x => x.id === id);
+  if (!r) return go('#read');
+  const stanzas = r.text.split('\n\n'), trs = r.tr.split('\n\n');
+  const body = h('div', { class: 'reading' + (r.kind === 'poem' || r.kind === 'easy' ? ' verse' : '') });
+  const pop = h('div', { class: 'wordpop', hidden: true });
+
+  function lookup(word) {
+    const w = word.toLowerCase();
+    for (const [k, v] of r.gloss) {
+      if (k.toLowerCase().split(' / ').includes(w) || k.toLowerCase() === w) return v;
+    }
+    const found = WORDS.find(x => x.cy.toLowerCase() === w) || PHRASES.find(x => norm(x.cy) === w);
+    if (found) return found.en;
+    // Serbian words change their endings (кишо, лептирићу…): try matching the stem.
+    const cands = [...r.gloss.flatMap(([k, v]) => k.toLowerCase().split(' / ').filter(x => !x.includes(' ')).map(x => [x, v])),
+                   ...WORDS.map(x => [x.cy.toLowerCase(), x.en])];
+    let best = null;
+    for (const [k, v] of cands) {
+      const stem = k.length >= 5 ? k.slice(0, -1) : k;
+      if (stem.length >= 3 && w.startsWith(stem) && w.length - k.length <= 4 && (!best || k.length > best[0].length)) best = [k, v];
+    }
+    return best ? `${best[1]} (a form of ${best[0]})` : null;
+  }
+  function showWord(word) {
+    sfx.tap();
+    speak(word);
+    const m = lookup(word);
+    pop.hidden = false;
+    pop.innerHTML = '';
+    pop.append(
+      h('div', null, cy(word, 'pw'), ' ', h('b', { class: 'pl' }, translit(word))),
+      h('div', { class: 'pm' }, m ? m : 'Not in this text’s word list. Turn on English to see the whole translation.'),
+      h('button', { class: 'x', 'aria-label': 'Close', onclick: () => { pop.hidden = true; } }, '✕'));
+  }
+  function wordSpans(line) {
+    return line.split(/([Ѐ-ӿ]+)/).map((part, i) => i % 2
+      ? h('span', { class: 'w', onclick: () => showWord(part) }, part)
+      : part);
+  }
+  function draw() {
+    body.innerHTML = '';
+    stanzas.forEach((st, i) => {
+      const block = h('div', { class: 'stanza' });
+      st.split('\n').forEach(line => {
+        if (line.startsWith('@')) { block.append(h('div', { class: 'speaker' }, cy(line.slice(1)))); return; }
+        block.append(h('div', { class: 'line' }, h('span', { class: 'cy', lang: 'sr-Cyrl' }, wordSpans(line)),
+          readOpts.lat ? h('div', { class: 'latline' }, translit(line)) : null));
+      });
+      if (readOpts.en && trs[i]) {
+        block.append(h('div', { class: 'trans' }, trs[i].split('\n').map(l => l.startsWith('@') ? h('div', { class: 'speaker' }, l.slice(1)) : h('div', null, l))));
+      }
+      body.append(block);
+    });
+  }
+  const toggle = (key, label) => {
+    const b = h('button', { class: readOpts[key] ? 'on' : '', onclick: () => { readOpts[key] = !readOpts[key]; b.classList.toggle('on', readOpts[key]); draw(); } }, label);
+    return b;
+  };
+  draw();
+
+  const doneBtn = h('button', { class: 'btn', onclick: () => {
+    if (!S.read[r.id]) {
+      S.read[r.id] = true; addXP(15); save();
+      sfx.win(); confetti(60);
+      setTimeout(() => toast('📖 +15 XP — ' + pick(PRAISE)[0]), 60); // after the route change clears old toasts
+    }
+    go('#read');
+  } }, S.read[r.id] ? 'Done ✓' : 'I read it! +15 XP');
+
+  app.append(h('div', { class: 'screen full reader', onclick: e => { if (!e.target.closest('.w')) pop.hidden = true; } },
+    h('div', { class: 'qtop' }, h('button', { class: 'x', 'aria-label': 'Back', onclick: () => go('#read') }, '←'),
+      h('span', { class: 'meta' }, KIND_LABEL[r.kind], ' · ', levelDots(r.level))),
+    h('div', { class: 'card read-card' },
+      speakBtn(r.text.replace(/^@.*$/gm, '')),
+      h('div', { class: 'emoji' }, r.emoji),
+      h('h1', { style: 'margin:6px 0 2px' }, cy(r.title)),
+      h('div', { class: 'hint', style: 'margin-top:0' }, r.en),
+      r.author ? h('div', { class: 'author' }, cy(r.author)) : null),
+    h('div', { class: 'chips' }, toggle('lat', 'Latin letters'), toggle('en', 'English')),
+    h('p', { class: 'hint', style: 'margin:0 0 10px' }, '👆 Tap any word.'),
+    body,
+    h('details', { class: 'gloss' }, h('summary', null, 'Word list (', r.gloss.length, ')'),
+      r.gloss.map(([k, v]) => h('div', { class: 'gl' }, cy(k), h('span', { class: 'pl' }, translit(k)), h('span', null, v)))),
+    h('p', { class: 'source' }, r.source, r.url ? [' · ', h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.kind === 'news' ? 'Full article on RTS ↗' : 'Source ↗')] : null),
+    h('div', { class: 'spacer' }),
+    doneBtn), pop);
 }
 
 /* ---------- settings ---------- */

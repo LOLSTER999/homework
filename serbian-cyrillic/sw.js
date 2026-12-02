@@ -1,5 +1,5 @@
 /* Caches the whole app on first visit so it keeps working with no internet. */
-const CACHE = 'azbuka-v2';
+const CACHE = 'azbuka-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

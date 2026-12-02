@@ -21,6 +21,14 @@ it, it works **offline**.
 - **Games**: ⚡ Speed Round (60 s, combo multiplier), 🃏 Memory Match (letters or
   words ↔ pictures), 🧩 Word Builder (3 lives), and 🔁 Quick Review, which focuses on
   the letters you miss most.
+- **📰 Читај (Read) tab**: real Serbian to read in Cyrillic, with tap-a-word lookups
+  (sound + meaning), Latin and English toggles, a word list, and XP for every text.
+  - Five children's poems by Jovan Jovanović Zmaj and an excerpt from Branislav Nušić's
+    *Autobiography*, word for word from Serbian Wikisource (public domain)
+  - Short easy-Serbian versions of real RTS news stories (2 Dec 2026), each linking to
+    the original article. RTS articles are copyrighted, so the app retells the facts
+    in its own simple words instead of copying them.
+  - A few easy warm-up texts written for the app
 - **Азбука chart**: all 30 letters, colored by how well you know them, with sound hints,
   memory tips and example words.
 - XP, levels, a daily goal, a day streak, stars and confetti.
