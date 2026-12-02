@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Азбука — Learn Serbian Cyrillic</title>
+<meta name="description" content="A fun, offline, beginner-friendly app for learning the Serbian Cyrillic alphabet.">
+<meta name="theme-color" content="#c6363c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Азбука">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --red: #c6363c;
+  --red-d: #9c2328;
+  --blue: #0c4076;
+  --blue-l: #2b6cb0;
+  --gold: #f2b33d;
+  --gold-d: #c98a12;
+  --green: #2fa565;
+  --green-d: #1f7a48;
+  --green-soft: #e3f7ea;
+  --bad: #e04452;
+  --bad-d: #b02a37;
+  --bad-soft: #fde8ea;
+  --bg: #fff8ef;
+  --surface: #ffffff;
+  --surface-2: #f6efe5;
+  --border: #eadfcf;
+  --text: #20232a;
+  --muted: #6b6f78;
+  --shadow: 0 2px 0 rgba(0,0,0,.06), 0 6px 18px rgba(80,50,10,.08);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c; --surface: #1d2029; --surface-2: #262a35; --border: #333847;
+    --text: #eef0f4; --muted: #a2a8b6; --green-soft: #12301f; --bad-soft: #3a171b;
+    --blue: #6ea8f0; --blue-l: #8bbcf5;
+    --shadow: 0 2px 0 rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  background: var(--bg); color: var(--text);
+  overscroll-behavior-y: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+.cy { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+
+#app { max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+.screen { flex: 1; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); padding-top: calc(12px + env(safe-area-inset-top)); }
+.screen.full { padding-bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+
+/* ---------- top stats ---------- */
+.stats { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); font-weight: 700; font-size: 15px; white-space: nowrap; }
+.chip.lvl { background: var(--blue); color: #fff; }
+@media (prefers-color-scheme: dark) { .chip.lvl { color: #0b1a2e; } }
+
+/* ---------- mascot ---------- */
+.mascot { display: flex; gap: 12px; align-items: flex-end; margin: 6px 0 16px; }
+.mascot .me { font-size: 52px; line-height: 1; animation: bob 2.4s ease-in-out infinite; flex: none; }
+.bubble { position: relative; background: var(--surface); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow); font-size: 15px; line-height: 1.4; flex: 1; }
+.bubble::before { content: ""; position: absolute; left: -7px; bottom: 16px; width: 14px; height: 14px; background: var(--surface); transform: rotate(45deg); }
+.bubble b { color: var(--red); }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+
+.goal { background: var(--surface); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 18px; }
+.goal .row { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.bar { height: 12px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #ffcf6a); border-radius: 999px; transition: width .4s ease; }
+
+/* ---------- path ---------- */
+.unit { margin: 22px 0 6px; padding: 12px 16px; border-radius: 16px; color: #fff; font-weight: 800; background: linear-gradient(135deg, var(--red), #e2575c); box-shadow: 0 4px 0 var(--red-d); }
+.unit small { display: block; font-weight: 600; opacity: .9; font-size: 13px; margin-top: 2px; }
+.unit.b { background: linear-gradient(135deg, #0c4076, #2b6cb0); box-shadow: 0 4px 0 #062748; }
+.path { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 0 8px; }
+.node-wrap { display: flex; flex-direction: column; align-items: center; position: relative; }
+.node { width: 76px; height: 72px; border-radius: 50%; border: 0; font-size: 32px; display: grid; place-items: center;
+  background: var(--gold); box-shadow: 0 7px 0 var(--gold-d); transition: transform .08s; position: relative; }
+.node:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--gold-d); }
+.node.done { background: var(--green); box-shadow: 0 7px 0 var(--green-d); }
+.node.locked { background: var(--surface-2); box-shadow: 0 7px 0 var(--border); filter: grayscale(1); opacity: .75; }
+.node.current { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1) } 50% { transform: scale(1.07) } }
+.node-label { margin-top: 12px; font-weight: 700; font-size: 14px; text-align: center; }
+.stars { font-size: 14px; letter-spacing: 1px; height: 18px; }
+.start-tag { position: absolute; top: -34px; background: var(--surface); color: var(--red); font-weight: 900; font-size: 13px; padding: 5px 10px; border-radius: 10px; box-shadow: var(--shadow); animation: bob 1.6s ease-in-out infinite; white-space: nowrap; }
+
+/* ---------- bottom nav ---------- */
+.nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; background: var(--surface); border-top: 2px solid var(--border); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
+.nav-inner { display: flex; width: 100%; max-width: 560px; }
+.nav button { flex: 1; border: 0; background: none; padding: 9px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.nav button span { font-size: 24px; line-height: 1.1; }
+.nav button.on { color: var(--red); }
+
+/* ---------- buttons ---------- */
+.btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 16px; font-size: 17px; font-weight: 800; letter-spacing: .3px; color: #fff; background: var(--green); box-shadow: 0 5px 0 var(--green-d); transition: transform .06s; text-transform: uppercase; }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--green-d); }
+.btn.red { background: var(--red); box-shadow: 0 5px 0 var(--red-d); }
+.btn.blue { background: var(--blue-l); box-shadow: 0 5px 0 #1c4b80; }
+.btn.ghost { background: var(--surface); color: var(--text); box-shadow: 0 5px 0 var(--border); border: 2px solid var(--border); }
+.btn:disabled { background: var(--surface-2); color: var(--muted); box-shadow: 0 5px 0 var(--border); }
+
+h1 { font-size: 26px; margin: 4px 0 6px; }
+h2 { font-size: 20px; margin: 18px 0 10px; }
+p.lead { color: var(--muted); margin: 0 0 14px; line-height: 1.45; }
+
+/* ---------- quiz ---------- */
+.qtop { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.x { border: 0; background: none; font-size: 26px; color: var(--muted); padding: 4px 6px; line-height: 1; }
+.qtop .bar { flex: 1; height: 16px; }
+.qtop .bar > i { background: linear-gradient(90deg, var(--green), #58d68d); }
+.prompt { font-size: 19px; font-weight: 800; margin: 4px 0 12px; }
+.hero { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); padding: 22px 16px; text-align: center; margin-bottom: 18px; position: relative; }
+.big { font-size: 96px; font-weight: 600; line-height: 1.05; }
+.big small { font-size: 64px; margin-left: 8px; color: var(--muted); font-weight: 500; }
+.word { font-size: 46px; font-weight: 700; line-height: 1.2; word-break: break-word; }
+.hint { color: var(--muted); font-size: 15px; margin-top: 8px; line-height: 1.4; }
+.emoji { font-size: 56px; line-height: 1.1; }
+.speak { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--surface-2); font-size: 20px; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.opt { border: 2px solid var(--border); background: var(--surface); border-radius: 18px; padding: 16px 8px; min-height: 76px; font-size: 26px; font-weight: 700; box-shadow: 0 4px 0 var(--border); transition: transform .06s, background .15s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.opt:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border); }
+.opt.small { font-size: 16px; }
+.opt .e { font-size: 30px; }
+.opt.right { background: var(--green-soft); border-color: var(--green); box-shadow: 0 4px 0 var(--green); color: var(--green-d); }
+.opt.wrong { background: var(--bad-soft); border-color: var(--bad); box-shadow: 0 4px 0 var(--bad); color: var(--bad-d); animation: shake .35s; }
+@media (prefers-color-scheme: dark) { .opt.right { color: #6ee7a6; } .opt.wrong { color: #ff8f99; } }
+.opt:disabled { cursor: default; }
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+
+.slots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 62px; margin: 4px 0 18px; padding: 10px; border-bottom: 3px dashed var(--border); }
+.tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.tile { min-width: 52px; height: 56px; padding: 0 10px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface); font-size: 30px; font-weight: 700; box-shadow: 0 4px 0 var(--border); }
+.tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border); }
+.tile.used { visibility: hidden; }
+.slot-tile { min-width: 44px; height: 50px; padding: 0 8px; border-radius: 12px; border: 2px solid var(--blue-l); background: var(--surface); color: var(--blue); font-size: 28px; font-weight: 700; }
+
+.typebox { width: 100%; font-size: 26px; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--border); background: var(--surface); color: var(--text); text-align: center; outline: none; }
+.typebox:focus { border-color: var(--blue-l); }
+.dia { display: flex; gap: 8px; justify-content: center; margin: 12px 0 18px; flex-wrap: wrap; }
+.dia button { width: 46px; height: 46px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); font-size: 20px; font-weight: 700; box-shadow: 0 3px 0 var(--border); }
+
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); z-index: 30; animation: up .22s ease-out; }
+.sheet-inner { max-width: 528px; margin: 0 auto; }
+.sheet.good { background: var(--green-soft); color: var(--green-d); }
+.sheet.bad { background: var(--bad-soft); color: var(--bad-d); }
+@media (prefers-color-scheme: dark) { .sheet.good { color: #7cebb0; } .sheet.bad { color: #ff9aa3; } }
+.sheet h3 { margin: 0 0 6px; font-size: 22px; }
+.sheet .detail { margin: 0 0 14px; font-size: 16px; line-height: 1.45; color: var(--text); }
+.sheet .detail .cy { font-weight: 700; }
+@keyframes up { from { transform: translateY(100%) } to { transform: translateY(0) } }
+
+/* ---------- intro cards ---------- */
+.card { background: var(--surface); border-radius: 24px; box-shadow: var(--shadow); padding: 22px 18px; text-align: center; margin-bottom: 18px; animation: pop .3s ease-out; position: relative; }
+@keyframes pop { from { transform: scale(.92); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+.tag { display: inline-block; background: var(--gold); color: #3b2a00; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .6px; }
+.lat { display: inline-block; font-size: 28px; font-weight: 800; color: var(--blue); margin: 4px 0 2px; }
+.tip { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; margin-top: 14px; font-size: 15px; line-height: 1.45; text-align: left; }
+.ex { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 4px; border-top: 1px solid var(--border); }
+.ex:first-of-type { border-top: 0; }
+.ex .e { font-size: 32px; width: 42px; text-align: center; flex: none; }
+.ex .cy { font-size: 24px; font-weight: 700; }
+.ex .m { color: var(--muted); font-size: 14px; }
+.examples { margin-top: 12px; }
+
+/* ---------- result ---------- */
+.result { text-align: center; padding-top: 30px; }
+.result .me { font-size: 90px; animation: bob 2s ease-in-out infinite; }
+.bigstars { font-size: 52px; letter-spacing: 6px; margin: 8px 0; }
+.bigstars span { display: inline-block; animation: starpop .5s backwards; }
+.bigstars span:nth-child(2) { animation-delay: .25s } .bigstars span:nth-child(3) { animation-delay: .5s }
+@keyframes starpop { 0% { transform: scale(0) rotate(-90deg) } 70% { transform: scale(1.3) } 100% { transform: scale(1) } }
+.boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 26px; }
+.box { border-radius: 16px; padding: 10px 6px; color: #fff; font-weight: 800; }
+.box div:first-child { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; opacity: .9; }
+.box div:last-child { font-size: 24px; margin-top: 4px; }
+
+/* ---------- alphabet ---------- */
+.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.cell { aspect-ratio: 1; border-radius: 16px; border: 0; background: var(--surface); box-shadow: 0 4px 0 var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+.cell .cy { font-size: clamp(18px, 6.4vw, 30px); white-space: nowrap; font-weight: 700; line-height: 1; }
+.cell .l { font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 3px; }
+.cell.learning { background: #fff1d6; box-shadow: 0 4px 0 var(--gold); }
+.cell.mastered { background: var(--green-soft); box-shadow: 0 4px 0 var(--green); }
+@media (prefers-color-scheme: dark) { .cell.learning { background: #3a2e14; } }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin: 0 0 14px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; }
+
+/* ---------- games ---------- */
+.game { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 2px solid var(--border); background: var(--surface); border-radius: 20px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 0 var(--border); }
+.game:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border); }
+.game .gi { font-size: 38px; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; flex: none; }
+.game b { display: block; font-size: 17px; }
+.game small { color: var(--muted); font-size: 13px; line-height: 1.35; display: block; margin-top: 2px; }
+.game .best { margin-left: auto; font-weight: 800; color: var(--gold-d); font-size: 14px; text-align: right; white-space: nowrap; }
+
+.hud { display: flex; justify-content: space-between; align-items: center; font-weight: 800; margin-bottom: 12px; font-size: 17px; gap: 8px; }
+.timer { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+.timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width .25s linear; }
+.combo { color: var(--red); }
+.combo.hot { animation: pulse .6s infinite; display: inline-block; }
+
+.memo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mcard { aspect-ratio: 3/3.4; border: 0; border-radius: 16px; background: linear-gradient(135deg, var(--blue-l), #0c4076); box-shadow: 0 4px 0 #062748; color: transparent; font-size: 30px; font-weight: 800; display: grid; place-items: center; transition: transform .25s; padding: 4px; }
+.mcard.small { font-size: 20px; }
+.mcard.up { background: var(--surface); color: var(--text); box-shadow: 0 4px 0 var(--border); transform: rotateY(360deg); }
+.mcard.ok { background: var(--green-soft); color: var(--green-d); box-shadow: 0 4px 0 var(--green); }
+@media (prefers-color-scheme: dark) { .mcard.ok { color: #7cebb0; } }
+.seg { display: flex; background: var(--surface-2); border-radius: 14px; padding: 4px; margin-bottom: 14px; }
+.seg button { flex: 1; border: 0; background: none; border-radius: 10px; padding: 9px; font-weight: 800; color: var(--muted); }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+/* ---------- settings ---------- */
+.set { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 4px 16px; margin-bottom: 16px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--border); }
+.set-row:first-child { border-top: 0; }
+.set-row small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; line-height: 1.35; }
+.switch { width: 54px; height: 32px; border-radius: 999px; border: 0; background: var(--border); position: relative; flex: none; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.switch.on { background: var(--green); }
+.switch.on::after { left: 25px; }
+.help { line-height: 1.5; font-size: 15px; }
+.help h3 { margin: 14px 0 4px; font-size: 16px; }
+.help ol { margin: 4px 0 8px; padding-left: 22px; }
+
+/* ---------- modal / toast / confetti ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(10,12,18,.5); z-index: 40; display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
+@keyframes fade { from { opacity: 0 } }
+.modal { background: var(--bg); width: 100%; max-width: 560px; border-radius: 26px 26px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); animation: up .25s ease-out; max-height: 88dvh; overflow-y: auto; }
+.modal .btn + .btn { margin-top: 12px; }
+.toast { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-weight: 700; z-index: 60; animation: fade .2s; max-width: 90vw; text-align: center; }
+.conf { position: fixed; top: -20px; width: 10px; height: 14px; z-index: 50; pointer-events: none; animation: fall linear forwards; border-radius: 2px; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+/* ---------- reading room ---------- */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+.chips button { border: 2px solid var(--border); background: var(--surface); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px; color: var(--muted); min-height: 40px; }
+.chips button.on { background: var(--blue-l); border-color: var(--blue-l); color: #fff; }
+.read-item b .cy { font-size: 18px; }
+.meta { color: var(--muted); font-size: 12px; font-weight: 700; }
+small.meta { margin-top: 4px; }
+.dots { color: var(--gold-d); letter-spacing: 1px; }
+.read-card { padding: 18px 16px 16px; margin-bottom: 14px; }
+.read-card h1 { font-size: 26px; text-wrap: balance; }
+.author { margin-top: 6px; font-weight: 700; color: var(--red); }
+.reading { background: var(--surface); border-radius: 20px; box-shadow: var(--shadow); padding: 18px 18px 6px; margin-bottom: 14px; }
+.stanza { margin-bottom: 18px; }
+.line { font-size: 21px; line-height: 1.55; }
+.verse .line { font-size: 22px; }
+.reading:not(.verse) .line { font-size: 19px; line-height: 1.7; }
+.w { cursor: pointer; border-radius: 6px; transition: background .15s; }
+.w:active, .w:hover { background: var(--accent-soft, #fff1d6); background: #ffe7a8; color: #20232a; }
+.latline { font-size: 14px; color: var(--blue); font-weight: 600; margin: -2px 0 4px; }
+.speaker { font-weight: 800; color: var(--red); font-size: 14px; text-transform: uppercase; letter-spacing: .5px; margin-top: 4px; }
+.trans { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-style: italic; font-size: 15px; line-height: 1.5; }
+.trans .speaker { font-style: normal; font-size: 12px; }
+.wordpop { position: fixed; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto; background: var(--text); color: var(--bg); border-radius: 18px; padding: 14px 48px 14px 16px; z-index: 35; box-shadow: 0 10px 30px rgba(0,0,0,.3); animation: up .2s ease-out; }
+.wordpop[hidden] { display: none; }
+.wordpop .pw { font-size: 26px; font-weight: 800; }
+.wordpop .pl { color: var(--gold); font-size: 18px; }
+.wordpop .pm { margin-top: 4px; font-size: 16px; }
+.wordpop .x { position: absolute; top: 8px; right: 8px; color: var(--bg); opacity: .7; }
+.gloss { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 4px 16px; margin-bottom: 12px; }
+.gloss summary { font-weight: 800; padding: 12px 0; cursor: pointer; }
+.gl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 15px; align-items: baseline; }
+.gl .cy { font-weight: 700; font-size: 17px; }
+.gl .pl { color: var(--blue); font-weight: 600; }
+.screen.reader { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+.source { color: var(--muted); font-size: 13px; line-height: 1.45; margin: 6px 0 18px; }
+.source a { color: var(--blue-l); font-weight: 700; }
+.nav button { font-size: 11px; }
+.phr { text-align: left; }
+.phr .ex .cy { font-size: 20px; }
+.center { text-align: center; }
+.mt { margin-top: 14px; }
+.spacer { flex: 1; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:24px">This app needs JavaScript turned on.</p></noscript>
+<script>
+'use strict';
+
+/* ======================================================================
+   DATA — the 30 letters of Serbian Cyrillic (азбука)
+   ====================================================================== */
+const LETTER_DATA = [
+  ['А','а','a',  'like the "a" in "father"', 'Looks and sounds just like English A. Easy!'],
+  ['Б','б','b',  'like the "b" in "bat"', 'Looks like a 6 wearing a little hat. Don’t mix it up with В!'],
+  ['В','в','v',  'like the "v" in "van"', '<b>Trickster!</b> It looks like B, but it says V.'],
+  ['Г','г','g',  'like the "g" in "go" (always hard)', 'An upside-down L, like a little gallows. Always a hard G, as in "go".'],
+  ['Д','д','d',  'like the "d" in "dog"', 'Looks like a little house with a chimney. Д is for дом (home)!'],
+  ['Ђ','ђ','đ',  'a soft "j", like the "d" in British "duke"', 'A Serbian special! It’s a Ћ with a hook at the bottom. Softer than Џ.'],
+  ['Е','е','e',  'like the "e" in "pet"', 'Same as English E.'],
+  ['Ж','ж','ž',  'like the "s" in "measure"', 'Looks like a bug with lots of legs. Ж is for жаба (frog) 🐸'],
+  ['З','з','z',  'like the "z" in "zoo"', 'Looks like the number 3. Think: 3 = Z.'],
+  ['И','и','i',  'like the "ee" in "see"', 'A backwards N! It says "ee".'],
+  ['Ј','ј','j',  'like the "y" in "yes"', 'Looks like J, but says Y — exactly like the j in Serbian Latin.'],
+  ['К','к','k',  'like the "k" in "kite"', 'Same as English K.'],
+  ['Л','л','l',  'like the "l" in "lamp"', 'Looks like a tent, or a Greek Λ (lambda) — L for lambda!'],
+  ['Љ','љ','lj', 'like the "lli" in "million"', 'Л + a little “soft” tail glued together. Two Latin letters, but one Cyrillic letter and one sound!'],
+  ['М','м','m',  'like the "m" in "mom"', 'Same as English M.'],
+  ['Н','н','n',  'like the "n" in "no"', '<b>Trickster!</b> It looks like H, but it says N.'],
+  ['Њ','њ','nj', 'like the "ny" in "canyon"', 'Н + a “soft” tail glued together. Sounds like Spanish ñ.'],
+  ['О','о','o',  'like the "o" in "more" (short)', 'Same as English O.'],
+  ['П','п','p',  'like the "p" in "pan"', 'Looks like a doorway — or π (pi). P for pi!'],
+  ['Р','р','r',  'a rolled "r", like in Spanish', '<b>Trickster!</b> It looks like P, but it says R.'],
+  ['С','с','s',  'like the "s" in "sun"', '<b>Trickster!</b> It looks like C, but it always says S.'],
+  ['Т','т','t',  'like the "t" in "top"', 'Same as English T.'],
+  ['Ћ','ћ','ć',  'a soft "ch", like the "t" in British "tune"', 'A Serbian special! Softer than Ч. You hear it in ћевапи 🥙'],
+  ['У','у','u',  'like the "oo" in "moon"', '<b>Trickster!</b> It looks like y, but it says "oo".'],
+  ['Ф','ф','f',  'like the "f" in "fun"', 'A circle with a pole through it. Ф is for фото (photo)!'],
+  ['Х','х','h',  'like the "h" in "hat", a bit throaty', '<b>Trickster!</b> It looks like X, but it says H.'],
+  ['Ц','ц','c',  'like the "ts" in "cats"', 'A cup with a tiny tail on the right corner. Ц = ts.'],
+  ['Ч','ч','č',  'like the "ch" in "church"', 'Looks like the number 4 — and four is четири!'],
+  ['Џ','џ','dž', 'like the "j" in "jungle"', 'A Serbian special! Like Ц, but the tail hangs from the middle.'],
+  ['Ш','ш','š',  'like the "sh" in "ship"', 'Looks like a comb or a crown. Ш is for шешир (hat) 🎩'],
+];
+const LETTERS = LETTER_DATA.map(([U, l, lat, hint, tip], i) => ({ U, l, lat, hint, tip, i }));
+const BY = Object.fromEntries(LETTERS.map(x => [x.l, x]));
+
+/* Letters are taught in 5 groups, from easiest to hardest. */
+const GROUPS = [
+  ['а','е','к','м','о','т','ј'],   // old friends — look & sound like English
+  ['в','н','р','с','х','у'],       // tricksters — look familiar, sound different
+  ['б','г','д','з','и','л','п'],   // new shapes
+  ['ф','ц','ч','ш','ж'],           // hissers & buzzers
+  ['ђ','ћ','џ','љ','њ'],           // Serbian specials
+];
+const GROUP_OF = {};
+GROUPS.forEach((g, i) => g.forEach(l => { GROUP_OF[l] = i; }));
+
+/* What English eyes "see" in a Cyrillic letter — used as trap answers. */
+const TRAP_LAT = { в: 'b', н: 'h', р: 'p', с: 'c', х: 'x', у: 'y', и: 'n', ш: 'w', п: 'n', з: '3' };
+/* Letters that are easy to confuse with each other. */
+const SIMILAR = {
+  а:['д','о'], б:['в','ђ'], в:['б','з'], г:['т','п'], д:['л','а'], ђ:['ћ','џ'], е:['з','с'], ж:['з','ш'],
+  з:['ж','е'], и:['н','ј'], ј:['и','у'], к:['х','ж'], л:['п','љ'], љ:['л','њ'], м:['н','т'], н:['и','њ'],
+  њ:['н','љ'], о:['а','у'], п:['л','г'], р:['в','б'], с:['е','ц'], т:['г','ћ'], ћ:['ч','ђ'], у:['ј','ч'],
+  ф:['о','х'], х:['ж','к'], ц:['џ','ч'], ч:['ћ','ц'], џ:['ц','п'], ш:['ж','ц'],
+};
+
+/* Words: [Cyrillic, English, emoji]. The lesson a word appears in is worked out
+   automatically from the letters it uses. All spellings are standard Serbian (ekavian). */
+const WORD_DATA = [
+  ['мама','mom','👩‍👧'], ['тата','dad','👨'], ['око','eye','👁️'], ['јаје','egg','🥚'], ['мета','target','🎯'],
+  ['кајак','kayak','🛶'], ['атом','atom','⚛️'], ['ја','I / me','🙋'], ['јак','strong','💪'],
+
+  ['нос','nose','👃'], ['сок','juice','🧃'], ['рука','hand','✋'], ['сова','owl','🦉'], ['сат','clock','🕐'],
+  ['сан','dream','💭'], ['ухо','ear','👂'], ['море','sea','🌊'], ['крава','cow','🐄'], ['ауто','car','🚗'],
+  ['мост','bridge','🌉'], ['ракета','rocket','🚀'], ['торта','cake','🎂'], ['хокеј','hockey','🏒'], ['месо','meat','🥩'],
+  ['не','no','❌'], ['мајмун','monkey','🐒'], ['мрав','ant','🐜'], ['рак','crab','🦀'], ['сто','hundred','💯'],
+
+  ['вода','water','💧'], ['хлеб','bread','🍞'], ['млеко','milk','🥛'], ['лопта','ball','⚽'], ['кит','whale','🐋'],
+  ['риба','fish','🐟'], ['банана','banana','🍌'], ['зебра','zebra','🦓'], ['лимун','lemon','🍋'], ['пас','dog','🐕'],
+  ['лист','leaf','🍃'], ['гитара','guitar','🎸'], ['дете','child','🧒'], ['пиле','chick','🐥'], ['лав','lion','🦁'],
+  ['сир','cheese','🧀'], ['кино','cinema','🎬'], ['балон','balloon','🎈'], ['нога','leg','🦵'], ['здраво','hello','👋'],
+  ['добро','good','👍'], ['да','yes','✅'], ['хвала','thanks','🙏'], ['Србија','Serbia','🇷🇸'], ['Београд','Belgrade','🏙️'],
+  ['јабука','apple','🍎'], ['сладолед','ice cream','🍦'], ['мед','honey','🍯'], ['дрво','tree','🌳'], ['звезда','star','⭐'],
+  ['облак','cloud','☁️'], ['снег','snow','❄️'], ['медвед','bear','🐻'], ['слон','elephant','🐘'], ['тигар','tiger','🐅'],
+  ['змија','snake','🐍'], ['пингвин','penguin','🐧'], ['паук','spider','🕷️'], ['лептир','butterfly','🦋'], ['крокодил','crocodile','🐊'],
+  ['воз','train','🚆'], ['брод','ship','🚢'], ['авион','airplane','✈️'], ['аутобус','bus','🚌'], ['такси','taxi','🚕'],
+  ['патка','duck','🦆'],
+
+  ['кафа','coffee','☕'], ['цвет','flower','🌸'], ['сунце','sun','☀️'], ['срце','heart','❤️'], ['чај','tea','🍵'],
+  ['мачка','cat','🐈'], ['шах','chess','♟️'], ['шума','forest','🌲'], ['жаба','frog','🐸'], ['нож','knife','🔪'],
+  ['жирафа','giraffe','🦒'], ['чаша','glass','🥃'], ['шешир','hat','🎩'], ['кошарка','basketball','🏀'], ['пица','pizza','🍕'],
+  ['цирк','circus','🎪'], ['чоколада','chocolate','🍫'], ['шаргарепа','carrot','🥕'], ['жена','woman','👩'], ['ципела','shoe','👞'],
+  ['киша','rain','🌧️'], ['миш','mouse','🐭'], ['телефон','phone','📱'], ['пчела','bee','🐝'], ['крушка','pear','🍐'],
+  ['месец','moon','🌙'], ['лисица','fox','🦊'], ['зец','rabbit','🐰'], ['новац','money','💰'], ['бицикл','bicycle','🚲'],
+  ['лубеница','watermelon','🍉'],
+
+  ['кућа','house','🏠'], ['ноћ','night','🌃'], ['свећа','candle','🕯️'], ['ћевапи','ćevapi (grilled kebabs)','🥙'], ['џудо','judo','🥋'],
+  ['џип','jeep','🚙'], ['љубав','love','💕'], ['пријатељ','friend','🤝'], ['кошуља','shirt','👔'], ['коњ','horse','🐴'],
+  ['књига','book','📖'], ['ђак','pupil','🎒'], ['рођендан','birthday','🥳'], ['пиће','drink','🥤'], ['земља','earth','🌍'],
+  ['свиња','pig','🐷'], ['корњача','turtle','🐢'], ['грожђе','grapes','🍇'], ['кључ','key','🔑'], ['Ђоковић','Novak Đoković','🎾'],
+];
+
+const PHRASE_DATA = [
+  ['Здраво!','Hello!','👋'], ['Ћао!','Hi! / Bye!','🤙'], ['Добро јутро!','Good morning!','🌅'],
+  ['Добар дан!','Good afternoon!','☀️'], ['Добро вече!','Good evening!','🌆'], ['Лаку ноћ!','Good night!','😴'],
+  ['Хвала!','Thank you!','🙏'], ['Молим.','Please. / You’re welcome.','😊'], ['Како си?','How are you?','🙂'],
+  ['Добро сам.','I’m fine.','😄'], ['Видимо се!','See you!','👀'], ['Живели!','Cheers!','🥂'],
+  ['Пријатно!','Enjoy your meal!','🍽️'], ['Извините.','Excuse me. / Sorry.','🙇'], ['Не разумем.','I don’t understand.','🤷'],
+  ['Говорите ли енглески?','Do you speak English?','🇬🇧'],
+];
+
+function lettersIn(s) { return [...new Set([...s.toLowerCase()].filter(ch => BY[ch]))]; }
+function makeWord([cy, en, emoji], phrase = false) {
+  const ls = lettersIn(cy);
+  return { cy, en, emoji, lat: translit(cy), letters: ls, unit: Math.max(...ls.map(l => GROUP_OF[l])), phrase };
+}
+function translit(s) {
+  let out = '';
+  for (const ch of s) {
+    const lo = ch.toLowerCase();
+    const x = BY[lo];
+    if (!x) { out += ch; continue; }
+    out += ch !== lo ? x.lat[0].toUpperCase() + x.lat.slice(1) : x.lat;
+  }
+  return out;
+}
+const WORDS = WORD_DATA.map(w => makeWord(w));
+const PHRASES = PHRASE_DATA.map(w => makeWord(w, true));
+
+const LESSONS = [
+  { id: 'l1', kind: 'letters', g: 0, title: 'Old Friends', sub: 'Letters that look and sound like English', icon: '👋' },
+  { id: 'r1', kind: 'read',    g: 0, title: 'First Words', sub: 'Read your very first Serbian words', icon: '📖' },
+  { id: 'l2', kind: 'letters', g: 1, title: 'Tricksters', sub: 'They look familiar… but they’re not!', icon: '🃏' },
+  { id: 'r2', kind: 'read',    g: 1, title: 'Word Hunt', sub: 'Spot the tricksters inside real words', icon: '🔎' },
+  { id: 'l3', kind: 'letters', g: 2, title: 'New Shapes', sub: 'Seven brand-new letters', icon: '🔷' },
+  { id: 'r3', kind: 'read',    g: 2, title: 'Zoo & Kitchen', sub: 'Animals, food and more', icon: '🦁' },
+  { id: 'l4', kind: 'letters', g: 3, title: 'Hissers & Buzzers', sub: 'Ц, Ч, Ш, Ж and Ф', icon: '🐝' },
+  { id: 'r4', kind: 'read',    g: 3, title: 'Reading Pro', sub: 'Longer words, bigger wins', icon: '🚀' },
+  { id: 'l5', kind: 'letters', g: 4, title: 'Serbian Specials', sub: 'Ђ, Ћ, Џ, Љ and Њ', icon: '⭐' },
+  { id: 'r5', kind: 'read',    g: 4, title: 'Every Letter!', sub: 'You know the whole alphabet now', icon: '🏅' },
+  { id: 'p1', kind: 'phrases', g: 4, title: 'Say Hello!', sub: 'Your first Serbian phrases', icon: '💬' },
+  { id: 'boss', kind: 'boss',  g: 4, title: 'Азбука Master', sub: 'The final challenge — everything mixed', icon: '👑' },
+];
+const UNITS = [
+  { at: 0, title: 'Unit 1 · Easy start', sub: 'Letters you already know' },
+  { at: 2, title: 'Unit 2 · Watch out!', sub: 'Letters that trick English eyes', b: true },
+  { at: 4, title: 'Unit 3 · New shapes', sub: 'Building your reading power' },
+  { at: 6, title: 'Unit 4 · Buzzing sounds', sub: 'Ts, ch, sh and zh', b: true },
+  { at: 8, title: 'Unit 5 · Serbian specials', sub: 'Letters only Serbian has' },
+  { at: 10, title: 'Unit 6 · Real Serbian', sub: 'Phrases and the final boss', b: true },
+];
+
+const PRAISE = [['Браво!','Bravo!'], ['Одлично!','Excellent!'], ['Супер!','Super!'], ['Тачно!','Correct!'], ['Свака част!','Well done!'], ['Сјајно!','Brilliant!']];
+const COMFORT = [['Скоро!','Almost!'], ['Ништа страшно!','No worries!'], ['Покушај опет!','Try again!']];
+const FACTS = [
+  'Serbian follows Vuk Karadžić’s golden rule: <b class="cy" lang="sr-Cyrl">Пиши као што говориш</b> — “write as you speak”. Every letter is always one sound!',
+  'Serbian Cyrillic has exactly <b>30 letters</b> and no silent letters. Once you know them, you can read any word.',
+  'Serbian uses <b>two alphabets</b> — Cyrillic and Latin. In Belgrade you’ll see both on the same street!',
+  '<b class="cy" lang="sr-Cyrl">Ђ</b> and <b class="cy" lang="sr-Cyrl">Ћ</b> exist only in Serbian (and Montenegrin) Cyrillic.',
+  'Vuk Karadžić made <b class="cy" lang="sr-Cyrl">Љ</b> and <b class="cy" lang="sr-Cyrl">Њ</b> by gluing Л and Н to the old “soft sign” Ь.',
+  'The letter <b class="cy" lang="sr-Cyrl">Ј</b> was borrowed from the Latin alphabet.',
+  'In handwriting and italics, some letters change shape: <i class="cy" lang="sr-Cyrl">т</i> can look like m and <i class="cy" lang="sr-Cyrl">д</i> like g!',
+  'My name, <b class="cy" lang="sr-Cyrl">Јежко</b>, comes from <b class="cy" lang="sr-Cyrl">јеж</b> — Serbian for hedgehog 🦔',
+  'Cyrillic is named after Saint Cyril, a 9th-century scholar. It was developed by his students.',
+];
+
+/* ======================================================================
+   READING ROOM — real Serbian texts.
+   Poems and the Nušić excerpt are verbatim from Serbian Wikisource (public domain).
+   News items are short easy-Serbian retellings of real RTS reports (facts from RTS,
+   wording written for this app), each linking to the original article.
+   Text format: one line per line of text, blank line between stanzas/paragraphs,
+   a line starting with "@" is a speaker name.
+   ====================================================================== */
+const READINGS = [
+  {
+    id: 'jezko', kind: 'easy', level: 1, emoji: '🦔',
+    title: 'Здраво, ја сам Јежко!', en: 'Hello, I’m Ježko!',
+    source: 'Written for Азбука — a warm-up before the real texts',
+    text: `Здраво! Ја сам Јежко.
+Ја сам јеж. Живим у шуми.
+Волим јабуке и грожђе.
+Мој пријатељ је зец.
+Он је брз, а ја сам спор.
+Али ја сам јак! Ћао!`,
+    tr: `Hello! I am Ježko.
+I am a hedgehog. I live in the forest.
+I love apples and grapes.
+My friend is a rabbit.
+He is fast, and I am slow.
+But I am strong! Bye!`,
+    gloss: [['живим','I live'], ['волим','I love'], ['пријатељ','friend'], ['брз','fast'], ['спор','slow'], ['али','but']],
+  },
+  {
+    id: 'beograd', kind: 'easy', level: 1, emoji: '🏙️',
+    title: 'Београд', en: 'Belgrade',
+    source: 'Written for Азбука',
+    text: `Београд је главни град Србије.
+Кроз Београд теку две реке: Сава и Дунав.
+На брду изнад река је тврђава Калемегдан.
+Људи воле да шетају Кнез Михаиловом улицом.
+Београд ноћу никад не спава!`,
+    tr: `Belgrade is the capital of Serbia.
+Two rivers flow through Belgrade: the Sava and the Danube.
+On the hill above the rivers is Kalemegdan fortress.
+People love to stroll along Knez Mihailova Street.
+Belgrade never sleeps at night!`,
+    gloss: [['главни град','capital city'], ['теку','(they) flow'], ['реке','rivers'], ['брду','hill'], ['тврђава','fortress'], ['шетају','(they) stroll'], ['улицом','along the street'], ['ноћу','at night'], ['никад','never'], ['спава','sleeps']],
+  },
+  {
+    id: 'cevapi', kind: 'easy', level: 1, emoji: '🥙',
+    title: 'Ћевапи', en: 'Ćevapi',
+    source: 'Written for Азбука',
+    text: `Ћевапи су омиљено јело у Србији.
+То су мале кобасице од млевеног меса.
+Једу се у лепињи, са сецканим луком.
+Уз њих иде и кајмак.
+Пријатно!`,
+    tr: `Ćevapi are a favourite dish in Serbia.
+They are small sausages made of minced meat.
+They are eaten in flatbread (lepinja), with chopped onion.
+Kajmak (a creamy dairy spread) goes with them too.
+Enjoy your meal!`,
+    gloss: [['омиљено','favourite'], ['јело','dish'], ['кобасице','sausages'], ['млевеног','minced'], ['лепињи','flatbread'], ['сецканим','chopped'], ['луком','onion'], ['кајмак','kajmak (creamy spread)']],
+  },
+  {
+    id: 'svet', kind: 'poem', level: 1, emoji: '🌍',
+    title: 'Ала је леп овај свет', en: 'Oh, How Lovely Is This World',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Ала_је_леп_овај_свет',
+    text: `Ала је леп
+Овај свет,
+Онде поток,
+Овде цвет;
+Тамо њива,
+Овде сад,
+Ено сунце,
+Ево хлад!
+Тамо Дунав,
+Злата пун,
+Онде трава,
+Овде жбун,
+Славуј песмом
+љуља луг.
+Ја га слушам
+И мој друг.`,
+    tr: `Oh, how lovely
+is this world,
+there a brook,
+here a flower;
+over there a field,
+here an orchard,
+yonder the sun,
+here the shade!
+There the Danube,
+full of gold,
+there the grass,
+here a bush,
+the nightingale with its song
+rocks the grove.
+I listen to it,
+and so does my friend.`,
+    gloss: [['ала','oh, how (exclamation)'], ['леп','lovely, beautiful'], ['свет','world'], ['онде / тамо','there'], ['овде','here'], ['поток','brook'], ['њива','field'], ['сад','orchard'], ['хлад','shade'], ['злата пун','full of gold'], ['жбун','bush'], ['славуј','nightingale'], ['луг','grove'], ['друг','friend']],
+  },
+  {
+    id: 'kisa', kind: 'poem', level: 1, emoji: '🌧️',
+    title: 'Киша', en: 'Rain',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Киша_(Јован_Јовановић_Змај)',
+    text: `Кишо, мати,
+благодати!
+Падај, падај,
+прах утоли,
+дај живота
+гори, доли.
+
+Кишо, мати,
+благодати!
+Покваси ми
+цвеће мило
+не би л' јоште
+лепше било.
+
+Кишо, мати,
+благодати!
+И поток те
+чека вити,
+па ће боље
+жуборити.`,
+    tr: `Rain, our mother,
+blessing!
+Fall, fall,
+settle the dust,
+give life
+to hill and dale.
+
+Rain, our mother,
+blessing!
+Water my
+dear flowers
+so they might be
+even lovelier.
+
+Rain, our mother,
+blessing!
+The winding brook
+is waiting for you too,
+so it can
+babble all the better.`,
+    gloss: [['киша / кишо','rain / O rain'], ['мати','mother'], ['благодат','blessing'], ['падај','fall!'], ['прах','dust'], ['гори, доли','up and down (hill and dale)'], ['покваси','wet, water'], ['цвеће','flowers'], ['поток','brook'], ['жуборити','to babble (of water)']],
+  },
+  {
+    id: 'zaba', kind: 'poem', level: 2, emoji: '🐸',
+    title: 'Жаба чита новине', en: 'The Frog Reads the Newspaper',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Жаба_чита_новине',
+    text: `Седи жаба сама
+на листу локвања,
+од жаркога сунца
+штитом се заклања
+
+Да новине чита
+то вам слика каже
+ал' не мож' да нађе
+што јој очи траже.
+
+Знате већ о чему
+жабе бригу воде:
+хоће ли се скоро
+одселити роде.`,
+    tr: `A frog sits all alone
+on a water-lily leaf,
+shielding herself
+from the burning sun.
+
+That she’s reading the paper
+the picture tells you,
+but she can’t find
+what her eyes are looking for.
+
+You already know
+what frogs worry about:
+whether the storks
+will fly away soon.`,
+    gloss: [['седи','sits'], ['жаба','frog'], ['сама','alone'], ['локвањ','water lily'], ['сунце','sun'], ['новине','newspaper'], ['чита','reads'], ['очи','eyes'], ['брига','worry'], ['роде','storks']],
+  },
+  {
+    id: 'pacija', kind: 'poem', level: 2, emoji: '🦆',
+    title: 'Пачија школа', en: 'The Duckling School',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Пачија_школа',
+    text: `Јесте л' чули, кумо,
+Верујте, без шале -
+Отвара се школа
+За пачиће мале.
+
+Тако је и било,
+Верујте, без шале -
+Отворила се школа
+За пачиће мале.
+
+Сви пачићи дошли,
+На скамијам' стоје;
+Стари патак метно
+Наочаре своје.
+
+Све их је уписо
+У каталог, мале,
+Па их је прозиво -
+Верујте, без шале.
+
+Па се онда шето
+С озбиљношћу крутом;
+Учио их, учио
+И књигом и прутом.
+
+Учио их, учио
+Од среде до петка,
+Ал' се нису одмакли
+Даље од почетка.
+
+Није било успеха
+Учитељском труду,
+Цела мука његова
+Остаде залуду.
+
+Ништа више не научи
+Пачурлија та,
+Него што је и пре знала:
+Га, га, га, га, га!`,
+    tr: `Have you heard, dear neighbour,
+believe me, it’s no joke —
+a school is opening
+for little ducklings.
+
+And so it was,
+believe me, it’s no joke —
+a school opened
+for little ducklings.
+
+All the ducklings came,
+standing at their desks;
+the old drake put on
+his spectacles.
+
+He wrote all the little ones
+into the register,
+and then he called the roll —
+believe me, it’s no joke.
+
+Then he strolled about
+with stiff seriousness;
+he taught them and taught them
+with book and with cane.
+
+He taught them and taught them
+from Wednesday to Friday,
+but they got no further
+than the very beginning.
+
+The teacher’s effort
+had no success,
+all his toil
+was in vain.
+
+That little duck gang
+learned nothing more
+than what it already knew:
+Quack, quack, quack, quack, quack!`,
+    gloss: [['кума','godmother; friendly “dear neighbour”'], ['без шале','no joke'], ['школа','school'], ['пачићи','ducklings'], ['патак','drake (male duck)'], ['наочаре','glasses'], ['учио','taught'], ['књига','book'], ['среда','Wednesday'], ['петак','Friday'], ['почетак','beginning'], ['га, га','quack, quack']],
+  },
+  {
+    id: 'leptir', kind: 'poem', level: 2, emoji: '🦋',
+    title: 'Дете и лептир', en: 'The Child and the Butterfly',
+    author: 'Јован Јовановић Змај', source: 'Jovan Jovanović Zmaj (1833–1904) · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Дете_и_лептир',
+    text: `@Дете
+Лептирићу, шаренчићу,
+ходи к мени амо!
+Ево имам лепу ружу,
+омириши само.
+
+@Лептир
+Ја бих дошо, ал' се бојим
+какве игле клете.
+Стиснућеш ме, пробошћеш ме,
+п' онда збогом, свете!
+
+@Дете
+Нећу, лепко, нећу, лепко,
+живота ми мога.
+Само хоћу да избројим
+кол'ко имаш нога.
+
+@Лептир
+Е, па то ти могу казат'
+и издаље малко:
+лептир има шест ножица.
+- А сад збогом, ранко!`,
+    tr: `@Child
+Little butterfly, colourful one,
+come over here to me!
+Look, I have a lovely rose,
+just smell it.
+
+@Butterfly
+I’d come, but I’m afraid
+of some cursed pin.
+You’ll squeeze me, you’ll pierce me,
+and then — goodbye, world!
+
+@Child
+I won’t, pretty one, I won’t,
+I swear on my life.
+I only want to count
+how many legs you have.
+
+@Butterfly
+Well, that I can tell you
+from a little way off:
+a butterfly has six little legs.
+— And now goodbye, little one!`,
+    gloss: [['лептир','butterfly'], ['шарен','colourful'], ['ходи','come!'], ['ружа','rose'], ['бојим се','I’m afraid'], ['игла','needle, pin'], ['збогом','goodbye (farewell)'], ['избројим','I count'], ['нога / ножица','leg / little leg'], ['шест','six']],
+  },
+  {
+    id: 'nusic', kind: 'prose', level: 3, emoji: '🎩',
+    title: 'Аутобиографија (одломак)', en: 'Autobiography (excerpt)',
+    author: 'Бранислав Нушић', source: 'Branislav Nušić (1864–1938), “Autobiography”, 1924 · public domain · Serbian Wikisource',
+    url: 'https://sr.wikisource.org/wiki/Аутобиографија/ОД_РОЂЕЊА_ДО_ПРВОГА_ЗУБА',
+    text: `Родио сам се у једној старој кућици, у близини београдске Саборне цркве. Та кућица доцније збрисана са земље и наместо ње се сад диже велика палата Народне банке, тако да су данас банчини трезори тачно тамо где је била соба у којој сам се ја родио.
+
+Родио сам се о поноћи, према чему се не би могло у биографији рећи: „Он је угледао светлост дана 8. октобра 1864. године“, већ: „Он је угледао светлост миликерц-свеће, 8. октобра 1864. године.“`,
+    tr: `I was born in an old little house near Belgrade’s Cathedral Church. That little house was later wiped off the face of the earth, and in its place now rises the great palace of the National Bank — so today the bank’s vaults are exactly where the room I was born in used to be.
+
+I was born at midnight, so my biography could not say: “He saw the light of day on 8 October 1864,” but rather: “He saw the light of a cheap stearin candle on 8 October 1864.”`,
+    gloss: [['родио сам се','I was born'], ['кућица','little house'], ['црква','church'], ['доцније','later (old-fashioned)'], ['палата','palace'], ['Народна банка','National Bank'], ['трезори','vaults'], ['соба','room'], ['поноћ','midnight'], ['светлост дана','daylight'], ['свећа','candle']],
+  },
+  {
+    id: 'pirot', kind: 'news', level: 2, emoji: '🧶',
+    title: 'Пиротски ћилим на листи Унеска', en: 'Pirot carpets join UNESCO’s list',
+    source: 'Easy Serbian retelling of an RTS report · 2 Dec 2026',
+    url: 'https://www.rts.rs/magazin/Zanimljivosti/6097324/pirotsko-cilimarstvo-na-uneskovoj-listi-nematerijalnog-kulturnog-nasledja.html',
+    text: `Пирот је град на југоистоку Србије. Тамо се ткају лепи ћилими од вуне. Ћилими имају много боја и посебне шаре.
+
+Унеско је уписао пиротско ћилимарство на своју листу нематеријалног културног наслеђа. Одлука је донета на састанку у Кини.
+
+Србија сада има седам елемената на тој листи.`,
+    tr: `Pirot is a town in south-eastern Serbia. Beautiful woollen carpets (kilims) are woven there. The carpets have many colours and special patterns.
+
+UNESCO has added Pirot carpet-weaving to its list of intangible cultural heritage. The decision was made at a meeting in China.
+
+Serbia now has seven entries on that list.`,
+    gloss: [['град','town, city'], ['југоисток','south-east'], ['ткају се','are woven'], ['ћилим','carpet, kilim'], ['вуна','wool'], ['боја','colour'], ['шара','pattern'], ['листа','list'], ['наслеђе','heritage'], ['одлука','decision'], ['састанак','meeting'], ['седам','seven']],
+  },
+  {
+    id: 'vreme', kind: 'news', level: 2, emoji: '🥶',
+    title: 'Хладан почетак децембра', en: 'A cold start to December',
+    source: 'Easy Serbian retelling of an RTS report · 2 Dec 2026',
+    url: 'https://www.rts.rs/vesti/vreme/6097265/decembar-u-debelom-minusu--nedeljko-todorovic-otkriva-kada-ce-popustiti-jutarnji-mrazevi.html',
+    text: `Децембар је почео веома хладно. У Сјеници је јутрос било минус 22 степена! На Копаонику је било минус пет.
+
+Метеоролог Недељко Тодоровић каже да ће прва половина месеца бити хладна. Од петка ће јутра бити мало топлија.
+
+За викенд ће можда понегде пасти мало снега, али неће бити проблема.`,
+    tr: `December has started very cold. This morning it was minus 22 degrees in Sjenica! On Kopaonik it was minus five.
+
+Meteorologist Nedeljko Todorović says the first half of the month will be cold. From Friday the mornings will be a little warmer.
+
+At the weekend a little snow may fall here and there, but it won’t cause problems.`,
+    gloss: [['хладно','cold'], ['јутрос','this morning'], ['степен','degree'], ['половина','half'], ['месец','month'], ['петак','Friday'], ['топлије','warmer'], ['викенд','weekend'], ['понегде','here and there'], ['снег','snow']],
+  },
+  {
+    id: 'loto', kind: 'news', level: 2, emoji: '🍀',
+    title: 'Срећа у Крагујевцу', en: 'Luck in Kragujevac',
+    source: 'Easy Serbian retelling of an RTS report · 1 Dec 2026',
+    url: 'https://www.rts.rs/magazin/Zanimljivosti/6097238/loto-joker-kragujevac.html',
+    text: `Један играч из Крагујевца освојио је велику награду у игри Лото џокер. Добио је 38.654.390 динара. То је око 330.000 евра!
+
+Листић је уплатио у уторак, 1. децембра. Државна лутрија Србије објавила је вест исте вечери.`,
+    tr: `A player from Kragujevac won a big prize in the Loto Joker game. He won 38,654,390 dinars. That’s about 330,000 euros!
+
+He bought the ticket on Tuesday, 1 December. The State Lottery of Serbia announced the news the same evening.`,
+    gloss: [['играч','player'], ['освојио је','won'], ['награда','prize'], ['игра','game'], ['добио је','got, received'], ['листић','ticket, slip'], ['уторак','Tuesday'], ['лутрија','lottery'], ['вест','news item'], ['вече','evening']],
+  },
+  {
+    id: 'ozon', kind: 'news', level: 3, emoji: '🛰️',
+    title: 'Велика озонска рупа', en: 'A big ozone hole',
+    source: 'Easy Serbian retelling of an RTS report · 2 Dec 2026',
+    url: 'https://www.rts.rs/magazin/priroda/6097136/nasa-esa-ozonska-rupa-2026-.html',
+    text: `Изнад Антарктика је ове године велика озонска рупа. Научници агенција НАСА и ЕСА кажу да је то једна од највећих рупа у последњих 48 година.
+
+Рупа је била велика око 27 милиона квадратних километара. То је више од целог Антарктика!
+
+Добра вест: то је природна појава. Озонски омотач наше планете полако се опоравља.`,
+    tr: `This year there is a big ozone hole above Antarctica. Scientists from the NASA and ESA agencies say it is one of the largest holes in the last 48 years.
+
+The hole was about 27 million square kilometres in size. That’s bigger than the whole of Antarctica!
+
+The good news: it is a natural phenomenon. Our planet’s ozone layer is slowly recovering.`,
+    gloss: [['изнад','above'], ['ове године','this year'], ['рупа','hole'], ['научници','scientists'], ['највећих','(of the) biggest'], ['милион','million'], ['више од','more than'], ['добра вест','good news'], ['природна појава','natural phenomenon'], ['омотач','layer, shell'], ['планета','planet'], ['опоравља се','is recovering']],
+  },
+];
+const KIND_LABEL = { easy: 'Easy read', poem: 'Poem', prose: 'Classic', news: 'News' };
+
+/* ======================================================================
+   STORAGE
+   ====================================================================== */
+const KEY = 'azbuka-sr-v1';
+const DEFAULTS = {
+  xp: 0, lessons: {}, letters: {},
+  streak: { cur: 0, best: 0, last: null },
+  day: { date: null, xp: 0 },
+  best: { speed: 0, match: 0, matchW: 0, build: 0 },
+  settings: { sfx: true, voice: true, unlockAll: false },
+  read: {},
+  welcomed: false,
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+let S = load();
+function load() {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY));
+    if (!p) return clone(DEFAULTS);
+    return { ...clone(DEFAULTS), ...p, settings: { ...DEFAULTS.settings, ...p.settings }, best: { ...DEFAULTS.best, ...p.best } };
+  } catch { return clone(DEFAULTS); }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+
+function dayStr(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); }
+function streakNow() { return (S.streak.last === dayStr() || S.streak.last === yesterday()) ? S.streak.cur : 0; }
+function todayXP() { return S.day.date === dayStr() ? S.day.xp : 0; }
+const DAILY_GOAL = 50;
+
+function addXP(n) {
+  if (n <= 0) return;
+  const t = dayStr();
+  S.xp += n;
+  if (S.day.date !== t) S.day = { date: t, xp: 0 };
+  S.day.xp += n;
+  if (S.streak.last !== t) {
+    S.streak.cur = S.streak.last === yesterday() ? S.streak.cur + 1 : 1;
+    S.streak.last = t;
+    S.streak.best = Math.max(S.streak.best, S.streak.cur);
+  }
+  save();
+}
+function level() { return Math.floor(S.xp / 100) + 1; }
+
+function rec(l, ok) {
+  const r = S.letters[l] || (S.letters[l] = { r: 0, w: 0 });
+  ok ? r.r++ : r.w++;
+}
+function mastery(l) {
+  const r = S.letters[l];
+  if (!r || r.r + r.w === 0) return 'new';
+  return (r.r >= 5 && r.r / (r.r + r.w) >= 0.8) ? 'mastered' : 'learning';
+}
+function stars(id) { return (S.lessons[id] && S.lessons[id].stars) || 0; }
+function unlocked(i) { return S.settings.unlockAll || i === 0 || stars(LESSONS[i - 1].id) > 0; }
+
+/* ======================================================================
+   HELPERS
+   ====================================================================== */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'style') el.style.cssText = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+const cy = (text, cls = '') => h('span', { class: ('cy ' + cls).trim(), lang: 'sr-Cyrl' }, text);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const uniq = a => [...new Set(a)];
+const known = g => GROUPS.slice(0, g + 1).flat();
+const wordsUpTo = g => WORDS.filter(w => w.unit <= g);
+
+function toast(msg, ms = 2000) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), ms);
+}
+function modal(...content) {
+  const ov = h('div', { class: 'overlay', onclick: e => { if (e.target === ov) close(); } });
+  const close = () => ov.remove();
+  ov.append(h('div', { class: 'modal' }, ...content.map(c => typeof c === 'function' ? c(close) : c)));
+  document.body.append(ov);
+  return close;
+}
+function confirmBox(text, yesLabel, onYes) {
+  modal(h('h2', { style: 'margin-top:0' }, text),
+    close => h('button', { class: 'btn red', onclick: () => { close(); onYes(); } }, yesLabel),
+    close => h('button', { class: 'btn ghost', onclick: close }, 'Cancel'));
+}
+function confetti(n = 90) {
+  const colors = ['#c6363c', '#0c4076', '#f2b33d', '#2fa565', '#ffffff', '#e2575c'];
+  for (let i = 0; i < n; i++) {
+    const c = h('div', { class: 'conf', style: `left:${Math.random() * 100}vw;background:${pick(colors)};animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * .4}s;transform:rotate(${rnd(360)}deg)` });
+    document.body.append(c);
+    setTimeout(() => c.remove(), 4400);
+  }
+}
+
+/* ---------- sound effects (generated, so they work offline) ---------- */
+let actx = null;
+function tone(freqs, dur = 0.12, type = 'sine', gap = 0.09, vol = 0.14) {
+  if (!S.settings.sfx) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t0 = actx.currentTime + 0.01;
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      const t = t0 + i * gap;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, actx.currentTime);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    });
+  } catch {}
+}
+const sfx = {
+  good: () => tone([660, 990], 0.14, 'sine', 0.08),
+  bad: () => tone([240, 170], 0.2, 'triangle', 0.12),
+  tap: () => tone([520], 0.05, 'sine', 0, 0.06),
+  flip: () => tone([380], 0.06, 'triangle', 0, 0.08),
+  win: () => tone([523, 659, 784, 1047, 1319], 0.22, 'triangle', 0.11),
+};
+
+/* ---------- optional speech (only if the phone has a Serbian voice) ---------- */
+let srVoice = null;
+function findVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  srVoice = vs.find(v => /^sr\b|^sr[-_]/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+const canSpeak = () => !!srVoice && S.settings.voice;
+function speak(text) {
+  if (!canSpeak()) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = srVoice; u.lang = srVoice.lang; u.rate = 0.8;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+const speakBtn = text => canSpeak() ? h('button', { class: 'speak', 'aria-label': 'Listen', onclick: e => { e.stopPropagation(); speak(text); } }, '🔊') : null;
+
+/* ---------- answer checking for typed answers ---------- */
+function norm(s) { return s.toLowerCase().replace(/[!?.,;:'’"()\-]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function plain(s) { return norm(s).replace(/đ/g, 'dj').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+/* ======================================================================
+   QUESTION GENERATORS
+   ====================================================================== */
+function latOptions(x, pool) {
+  const trap = TRAP_LAT[x.l] ? [TRAP_LAT[x.l]] : [];
+  const near = (SIMILAR[x.l] || []).filter(l => BY[l]).map(l => BY[l].lat);
+  const fromPool = shuffle(pool).map(l => BY[l].lat);
+  const rest = shuffle(LETTERS.map(y => y.lat));
+  const d = uniq([...trap, ...shuffle(near).slice(0, 1), ...fromPool, ...rest]).filter(v => v !== x.lat).slice(0, 3);
+  return shuffle([x.lat, ...d]);
+}
+function cyOptions(x, pool) {
+  const near = (SIMILAR[x.l] || []).filter(l => BY[l] && pool.includes(l));
+  const d = uniq([...shuffle(near).slice(0, 1), ...shuffle(pool), ...shuffle(LETTERS.map(y => y.l))]).filter(v => v !== x.l).slice(0, 3);
+  return shuffle([x.l, ...d]);
+}
+function wordLatOptions(w) {
+  const set = new Set([w.lat]);
+  const cap = s => w.cy[0] !== w.cy[0].toLowerCase() ? s[0].toUpperCase() + s.slice(1) : s;
+  const lower = w.cy.toLowerCase();
+  if ([...lower].some(ch => TRAP_LAT[ch])) {
+    set.add(cap([...lower].map(ch => TRAP_LAT[ch] || (BY[ch] ? BY[ch].lat : ch)).join('')));
+  }
+  let tries = 0;
+  while (set.size < 4 && tries++ < 80) {
+    const chars = [...lower];
+    const idx = chars.map((c, i) => BY[c] ? i : -1).filter(i => i >= 0);
+    const i = pick(idx);
+    const alts = (SIMILAR[chars[i]] || []).concat(LETTERS.map(x => x.l));
+    chars[i] = tries < 30 ? pick(SIMILAR[chars[i]] || alts) : pick(alts);
+    set.add(cap(translit(chars.join(''))));
+  }
+  return shuffle([...set].slice(0, 4));
+}
+function meaningOptions(w) {
+  const src = w.phrase ? PHRASES : WORDS;
+  const others = shuffle(src.filter(o => o !== w && o.en !== w.en && o.emoji !== w.emoji)).slice(0, 3);
+  return shuffle([w, ...others]);
+}
+
+const Q = {
+  lts: (l, pool) => ({ type: 'lts', x: BY[l], opts: latOptions(BY[l], pool) }),
+  stl: (l, pool) => ({ type: 'stl', x: BY[l], opts: cyOptions(BY[l], pool) }),
+  wm: w => ({ type: 'wm', w, opts: meaningOptions(w) }),
+  wl: w => ({ type: 'wl', w, opts: wordLatOptions(w) }),
+  build: (w, pool) => {
+    const chars = [...w.cy];
+    const extraN = chars.length <= 3 ? 3 : chars.length <= 6 ? 2 : 1;
+    const extra = shuffle(pool.filter(l => !w.letters.includes(l))).slice(0, extraN);
+    return { type: 'build', w, tiles: shuffle([...chars, ...extra]) };
+  },
+  type: w => ({ type: 'type', w }),
+};
+
+function lessonPlan(les) {
+  const pool = known(les.g);
+  if (les.kind === 'letters') {
+    const fresh = GROUPS[les.g];
+    const qs = shuffle([
+      ...fresh.map(l => Q.lts(l, pool)),
+      ...shuffle(fresh).slice(0, Math.max(3, 10 - fresh.length)).map(l => Q.stl(l, pool)),
+    ]);
+    const ws = shuffle(WORDS.filter(w => w.unit === les.g));
+    if (ws[0]) qs.push(Q.wm(ws[0]));
+    if (ws[1]) qs.push(Q.wl(ws[1]));
+    const b = ws.slice(2).find(w => w.cy.length <= 6);
+    if (b) qs.push(Q.build(b, pool));
+    return { intro: fresh.map(l => ({ kind: 'letter', x: BY[l] })), qs };
+  }
+  if (les.kind === 'read') {
+    const fresh = shuffle(WORDS.filter(w => w.unit === les.g));
+    const old = shuffle(WORDS.filter(w => w.unit < les.g));
+    let ws = [...fresh.slice(0, old.length ? 8 : 10), ...old.slice(0, 2)];
+    while (ws.length < 10) ws.push(pick(fresh));
+    ws = shuffle(ws);
+    const types = ['wm', 'wm', 'wm', 'wl', 'wl', 'wl', 'build', 'build', 'type', 'type'];
+    const qs = ws.map((w, i) => {
+      let t = types[i];
+      if (t === 'build' && w.cy.length > 8) t = 'wm';
+      return t === 'build' ? Q.build(w, pool) : Q[t](w);
+    });
+    return { intro: [{ kind: 'read', g: les.g }], qs };
+  }
+  if (les.kind === 'phrases') {
+    const ps = shuffle(PHRASES).slice(0, 10);
+    return { intro: [{ kind: 'phrases' }], qs: ps.map((p, i) => i % 3 === 2 ? Q.wl(p) : Q.wm(p)) };
+  }
+  // boss: everything mixed
+  const all = LETTERS.map(x => x.l);
+  const qs = [
+    ...shuffle(all).slice(0, 5).map(l => Q.lts(l, all)),
+    ...shuffle(all).slice(0, 4).map(l => Q.stl(l, all)),
+    ...shuffle(WORDS).slice(0, 6).map((w, i) => [Q.wm, Q.wl, w2 => Q.build(w2, all), Q.type][i % 4](w)),
+  ];
+  return { intro: [{ kind: 'boss' }], qs: shuffle(qs) };
+}
+
+function reviewPlan() {
+  const pool = gamePool();
+  const weak = pool.slice().sort((a, b) => {
+    const sa = S.letters[a] || { r: 0, w: 0 }, sb = S.letters[b] || { r: 0, w: 0 };
+    return (sa.r - 2 * sa.w) - (sb.r - 2 * sb.w);
+  }).slice(0, 6);
+  const words = shuffle(WORDS.filter(w => w.letters.every(l => pool.includes(l))));
+  const qs = [
+    ...weak.map((l, i) => i % 2 ? Q.stl(l, pool) : Q.lts(l, pool)),
+    ...words.slice(0, 4).map((w, i) => [Q.wm, Q.wl, w2 => Q.build(w2, pool), Q.type][i % 4](w)),
+  ];
+  return { intro: [], qs: shuffle(qs) };
+}
+
+/* Letters/words available to the arcade games = everything up to the next unlocked lesson. */
+function gamePool() {
+  let g = 0;
+  LESSONS.forEach((les, i) => { if (unlocked(i)) g = Math.max(g, les.g); });
+  return known(g);
+}
+
+/* ======================================================================
+   ROUTER
+   ====================================================================== */
+const app = document.getElementById('app');
+let cleanup = null;
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+window.addEventListener('hashchange', route);
+function route() {
+  if (cleanup) { cleanup(); cleanup = null; }
+  document.querySelectorAll('.overlay, .sheet, .conf, .toast').forEach(el => el.remove());
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const parts = location.hash.replace(/^#\/?/, '').split(/[\/-]/);
+  app.innerHTML = '';
+  window.scrollTo(0, 0);
+  if (!S.welcomed) return welcome();
+  switch (parts[0]) {
+    case 'lesson': return startLesson(parts[1]);
+    case 'review': return runLesson(null, reviewPlan());
+    case 'abc': return alphabet();
+    case 'play': return play();
+    case 'game': return ({ speed: speedGame, match: matchGame, build: buildGame })[parts[1]]?.() ?? home();
+    case 'read': return parts[1] ? reader(parts[1]) : readingList();
+    case 'options': case 'settings': return settings();
+    default: return home();
+  }
+}
+function nav(on) {
+  const items = [['learn', '🏠', 'Learn'], ['abc', '🔤', 'Азбука'], ['read', '📰', 'Читај'], ['play', '🎮', 'Play'], ['options', '⚙️', 'Settings']];
+  return h('nav', { class: 'nav' }, h('div', { class: 'nav-inner' },
+    items.map(([r, i, t]) => h('button', { class: on === r ? 'on' : '', onclick: () => go('#' + r) }, h('span', null, i), t))));
+}
+function statsBar() {
+  return h('div', { class: 'stats' },
+    h('span', { class: 'chip', title: 'Day streak' }, '🔥 ', streakNow()),
+    h('span', { class: 'chip', title: 'Total XP' }, '⭐ ', S.xp, ' XP'),
+    h('span', { class: 'chip lvl' }, 'Level ', level()));
+}
+
+/* ======================================================================
+   SCREENS
+   ====================================================================== */
+function welcome() {
+  app.append(h('div', { class: 'screen full' },
+    h('div', { class: 'result' },
+      h('div', { class: 'me' }, '🦔'),
+      h('h1', null, cy('Здраво!'), ' ', h('span', { style: 'color:var(--muted);font-weight:600' }, '(Zdravo!)')),
+      h('p', { class: 'lead', style: 'font-size:17px' }, 'I’m ', h('b', null, cy('Јежко')), ' (Ježko) the hedgehog. I’ll help you learn to read ', h('b', null, 'Serbian Cyrillic'), ' — all 30 letters — one small step at a time.'),
+      h('div', { class: 'card', style: 'text-align:left' },
+        h('div', { class: 'ex' }, h('span', { class: 'e' }, '🎯'), h('div', null, h('b', null, '12 bite-sized lessons'), h('div', { class: 'm' }, 'From easy look-alikes to Serbian-only letters'))),
+        h('div', { class: 'ex' }, h('span', { class: 'e' }, '🎮'), h('div', null, h('b', null, 'Games'), h('div', { class: 'm' }, 'Speed rounds, memory match and word building'))),
+        h('div', { class: 'ex' }, h('span', { class: 'e' }, '✈️'), h('div', null, h('b', null, 'Works offline'), h('div', { class: 'm' }, 'No internet, no account, no ads'))))),
+    h('div', { class: 'spacer' }),
+    h('button', { class: 'btn', onclick: () => { S.welcomed = true; save(); sfx.win(); go('#learn'); } }, 'Let’s go! · Хајде!')));
+}
+
+function home() {
+  const curIdx = LESSONS.findIndex((l, i) => unlocked(i) && !stars(l.id));
+  const greet = curIdx === 0 && !S.xp ? 'Tap the glowing lesson below to start your first lesson! <b class="cy" lang="sr-Cyrl">Хајде!</b> (Let’s go!)' : pick(FACTS);
+  const path = h('div', null);
+  const offsets = [0, 60, 90, 60, 0, -60, -90, -60];
+  LESSONS.forEach((les, i) => {
+    const u = UNITS.find(x => x.at === i);
+    if (u) path.append(h('div', { class: 'unit' + (u.b ? ' b' : '') }, u.title, h('small', null, u.sub)));
+    const open = unlocked(i), st = stars(les.id);
+    const cls = 'node' + (!open ? ' locked' : st ? ' done' : '') + (i === curIdx ? ' current' : '');
+    path.append(h('div', { class: 'path' }, h('div', { class: 'node-wrap', style: `transform:translateX(${offsets[i % offsets.length]}px)` },
+      i === curIdx ? h('div', { class: 'start-tag' }, 'START') : null,
+      h('button', { class: cls, 'aria-label': les.title, onclick: () => open ? lessonSheet(les) : toast('🔒 Finish the lesson before this one first!') }, open ? les.icon : '🔒'),
+      h('div', { class: 'node-label' }, les.title),
+      h('div', { class: 'stars' }, st ? '⭐'.repeat(st) + '☆'.repeat(3 - st) : ''))));
+  });
+  const done = LESSONS.filter(l => stars(l.id)).length;
+  if (done === LESSONS.length) path.append(h('div', { class: 'card mt' }, h('div', { class: 'emoji' }, '🏆'), h('h2', null, 'Азбука mastered!'), h('p', { class: 'lead' }, 'You can read Serbian Cyrillic! Keep it fresh with the games and Quick Review in the Play tab.')));
+
+  const tx = todayXP();
+  app.append(h('div', { class: 'screen' },
+    statsBar(),
+    h('div', { class: 'mascot' }, h('div', { class: 'me' }, '🦔'), h('div', { class: 'bubble', html: greet })),
+    h('div', { class: 'goal' },
+      h('div', { class: 'row' }, h('span', null, tx >= DAILY_GOAL ? '✅ Daily goal reached!' : '🎯 Daily goal'), h('span', null, `${Math.min(tx, DAILY_GOAL)} / ${DAILY_GOAL} XP`)),
+      h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, tx / DAILY_GOAL * 100)}%` }))),
+    path), nav('learn'));
+}
+
+function lessonSheet(les) {
+  const st = stars(les.id);
+  const body = [];
+  if (les.kind === 'letters') body.push(h('div', { class: 'big', style: 'font-size:44px;letter-spacing:6px;margin:6px 0 4px' }, cy(GROUPS[les.g].map(l => BY[l].U).join(' '))));
+  modal(
+    h('div', { class: 'center' },
+      h('div', { class: 'emoji' }, les.icon),
+      h('h2', { style: 'margin:6px 0 4px' }, les.title),
+      h('p', { class: 'lead' }, les.sub),
+      ...body,
+      st ? h('p', null, 'Best: ', '⭐'.repeat(st) + '☆'.repeat(3 - st)) : null),
+    close => h('button', { class: 'btn mt', onclick: () => { close(); go('#lesson-' + les.id); } }, st ? 'Practice again' : 'Start lesson'),
+    close => h('button', { class: 'btn ghost', onclick: close }, 'Not now'));
+}
+
+function startLesson(id) {
+  const les = LESSONS.find(l => l.id === id);
+  const i = LESSONS.indexOf(les);
+  if (!les || !unlocked(i)) return go('#learn');
+  runLesson(les, lessonPlan(les));
+}
+
+/* ---------- lesson runner: intro cards, then questions ---------- */
+function runLesson(les, plan) {
+  const intro = plan.intro.slice();
+  const queue = plan.qs.slice();
+  const total = queue.length;
+  let doneCount = 0, mistakes = 0, firstTry = 0;
+  const missed = new Set();
+  let alive = true;
+  cleanup = () => { alive = false; };
+
+  const quit = () => (doneCount || intro.length < plan.intro.length)
+    ? confirmBox('Quit this lesson? Your progress in it will be lost.', 'Quit', () => go(les ? '#learn' : '#play'))
+    : go(les ? '#learn' : '#play');
+
+  function frame(pct, ...content) {
+    app.innerHTML = '';
+    app.append(h('div', { class: 'screen full' },
+      h('div', { class: 'qtop' }, h('button', { class: 'x', 'aria-label': 'Quit', onclick: quit }, '✕'),
+        h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` }))),
+      ...content));
+  }
+
+  function nextIntro() {
+    const c = intro.shift();
+    if (!c) return next();
+    const k = plan.intro.length - intro.length;
+    frame(0, introCard(c), h('div', { class: 'spacer' }),
+      plan.intro.length > 1 ? h('p', { class: 'center', style: 'color:var(--muted);font-weight:700' }, `${k} / ${plan.intro.length}`) : null,
+      h('button', { class: 'btn blue', onclick: () => { sfx.tap(); nextIntro(); } }, intro.length ? 'Got it! →' : 'Start practice!'));
+  }
+
+  function next() {
+    if (!alive) return;
+    const q = queue.shift();
+    if (!q) return finish();
+    frame(doneCount / total * 100, renderQ(q, (ok, detail) => {
+      if (q.x) rec(q.x.l, ok);
+      else if (ok) q.w.letters.forEach(l => rec(l, true));
+      save();
+      if (ok) {
+        sfx.good();
+        doneCount++;
+        if (!missed.has(q)) firstTry++;
+      } else {
+        sfx.bad();
+        mistakes++;
+        missed.add(q);
+        queue.push({ ...q, opts: q.opts && shuffle(q.opts), tiles: q.tiles && shuffle(q.tiles) });
+        missed.add(queue[queue.length - 1]);
+      }
+      const bar = app.querySelector('.qtop .bar i');
+      if (bar) bar.style.width = `${doneCount / total * 100}%`;
+      feedback(ok, detail, next);
+    }));
+  }
+
+  function finish() {
+    const acc = firstTry / total;
+    const st = acc === 1 ? 3 : acc >= 0.75 ? 2 : 1;
+    const xp = doneCount * 5 + (mistakes === 0 ? 20 : 0) + (les && !stars(les.id) ? 20 : 0);
+    if (les) {
+      const prev = S.lessons[les.id] || { stars: 0, plays: 0 };
+      S.lessons[les.id] = { stars: Math.max(prev.stars, st), plays: (prev.plays || 0) + 1 };
+    }
+    addXP(xp);
+    save();
+    sfx.win(); confetti();
+    const nextLes = les ? LESSONS[LESSONS.indexOf(les) + 1] : null;
+    const msg = st === 3 ? ['Савршено!', 'Perfect!'] : st === 2 ? ['Одлично!', 'Excellent!'] : ['Добро!', 'Good job! Practice makes perfect.'];
+    app.innerHTML = '';
+    app.append(h('div', { class: 'screen full' },
+      h('div', { class: 'result' },
+        h('div', { class: 'me' }, st === 3 ? '🦔👑' : '🦔'),
+        h('h1', null, cy(msg[0])), h('p', { class: 'lead' }, msg[1]),
+        les ? h('div', { class: 'bigstars' }, [1, 2, 3].map(n => h('span', null, n <= st ? '⭐' : '☆'))) : h('h2', null, 'Review complete!'),
+        h('div', { class: 'boxes' },
+          h('div', { class: 'box', style: 'background:var(--gold)' }, h('div', null, 'XP'), h('div', null, '+' + xp)),
+          h('div', { class: 'box', style: 'background:var(--green)' }, h('div', null, 'Accuracy'), h('div', null, Math.round(acc * 100) + '%')),
+          h('div', { class: 'box', style: 'background:var(--red)' }, h('div', null, 'Streak'), h('div', null, '🔥 ' + streakNow())))),
+      h('div', { class: 'spacer' }),
+      nextLes && unlocked(LESSONS.indexOf(nextLes)) && !stars(nextLes.id)
+        ? h('button', { class: 'btn', onclick: () => go('#lesson-' + nextLes.id) }, 'Next: ' + nextLes.title + ' →') : null,
+      h('button', { class: 'btn ghost', style: 'margin-top:12px', onclick: () => go(les ? '#learn' : '#play') }, 'Continue')));
+  }
+
+  nextIntro();
+}
+
+function introCard(c) {
+  if (c.kind === 'letter') {
+    const x = c.x;
+    const ex = WORDS.filter(w => w.letters.includes(x.l)).sort((a, b) => a.unit - b.unit || a.cy.length - b.cy.length).slice(0, 2);
+    setTimeout(() => speak(x.l), 300);
+    return h('div', { class: 'card' },
+      speakBtn(x.l),
+      h('span', { class: 'tag' }, 'New letter'),
+      h('div', { class: 'big', style: 'margin-top:8px' }, cy(x.U), h('small', null, cy(x.l))),
+      h('div', { class: 'lat' }, '= ', x.lat),
+      h('div', { class: 'hint' }, 'Sounds ', x.hint),
+      h('div', { class: 'tip', html: '💡 ' + x.tip }),
+      ex.length ? h('div', { class: 'examples' }, ex.map(w => exampleRow(w))) : null);
+  }
+  if (c.kind === 'read') {
+    const w = WORDS.filter(w => w.unit === c.g).sort((a, b) => a.cy.length - b.cy.length)[1] || WORDS[0];
+    return h('div', { class: 'card' },
+      h('span', { class: 'tag' }, 'Reading time'),
+      h('h2', null, 'Read it letter by letter'),
+      h('p', { class: 'lead' }, 'Serbian is spelled exactly how it sounds. Sound out each letter and the word appears!'),
+      h('div', { class: 'word' }, cy([...w.cy].join(' · '))),
+      h('div', { class: 'lat', style: 'font-size:22px' }, [...w.cy].map(ch => translit(ch)).join(' · ')),
+      h('div', { class: 'hint', style: 'font-size:20px' }, '= ', h('b', null, w.lat), ' ', w.emoji, ' ', w.en),
+      h('div', { class: 'tip' }, '💡 Stuck? Visit the Азбука tab any time to peek at a letter.'));
+  }
+  if (c.kind === 'phrases') {
+    return h('div', { class: 'card phr' },
+      h('div', { class: 'center' }, h('span', { class: 'tag' }, 'Useful phrases'), h('h2', null, 'Read these out loud!')),
+      PHRASES.map(p => exampleRow(p)));
+  }
+  return h('div', { class: 'card' },
+    h('div', { class: 'emoji' }, '👑'),
+    h('h2', null, 'The final challenge'),
+    h('p', { class: 'lead' }, 'Letters, words, spelling and typing — all 30 letters mixed together. Show Јежко what you’ve got!'));
+}
+function exampleRow(w) {
+  return h('div', { class: 'ex', onclick: () => speak(w.cy) },
+    h('span', { class: 'e' }, w.emoji),
+    h('div', null, cy(w.cy), h('div', { class: 'm' }, w.lat, ' — ', w.en)));
+}
+
+/* ---------- render a single question ---------- */
+function renderQ(q, answer) {
+  let answered = false;
+  const done = (ok, detail) => { if (answered) return; answered = true; answer(ok, detail); };
+  const wordDetail = w => h('span', null, cy(w.cy), ' = ', h('b', null, w.lat), ' = ', w.emoji, ' ', w.en);
+  const letterDetail = x => h('span', null, cy(x.U + ' ' + x.l), ' = ', h('b', null, x.lat), ' — ', x.hint);
+
+  const optButtons = (opts, label, isRight, detail, cls = '') => h('div', { class: 'opts' }, opts.map(o =>
+    h('button', { class: 'opt ' + cls, onclick: e => {
+      if (answered) return;
+      const ok = isRight(o);
+      e.currentTarget.classList.add(ok ? 'right' : 'wrong');
+      if (!ok) e.currentTarget.parentNode.querySelectorAll('.opt').forEach((b, i) => { if (isRight(opts[i])) b.classList.add('right'); });
+      e.currentTarget.parentNode.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
+      done(ok, detail());
+    } }, label(o))));
+
+  if (q.type === 'lts') {
+    const x = q.x;
+    if (q.x) setTimeout(() => speak(x.l), 200);
+    return h('div', null,
+      h('div', { class: 'prompt' }, 'What sound does this letter make?'),
+      h('div', { class: 'hero' }, speakBtn(x.l), h('div', { class: 'big' }, cy(x.U), h('small', null, cy(x.l)))),
+      optButtons(q.opts, o => o, o => o === x.lat, () => letterDetail(x)));
+  }
+  if (q.type === 'stl') {
+    const x = q.x;
+    return h('div', null,
+      h('div', { class: 'prompt' }, 'Which letter makes this sound?'),
+      h('div', { class: 'hero' }, h('div', { class: 'big', style: 'font-size:72px;color:var(--blue)' }, x.lat), h('div', { class: 'hint' }, x.hint)),
+      optButtons(q.opts, o => cy(BY[o].U + ' ' + BY[o].l), o => o === x.l, () => letterDetail(x)));
+  }
+  if (q.type === 'wm') {
+    const w = q.w;
+    return h('div', null,
+      h('div', { class: 'prompt' }, w.phrase ? 'What does this mean?' : 'Read the word. What is it?'),
+      h('div', { class: 'hero' }, speakBtn(w.cy), h('div', { class: 'word' }, cy(w.cy))),
+      optButtons(q.opts, o => [h('span', { class: 'e' }, o.emoji), h('span', null, o.en)], o => o === w, () => wordDetail(w), 'small'));
+  }
+  if (q.type === 'wl') {
+    const w = q.w;
+    return h('div', null,
+      h('div', { class: 'prompt' }, 'How do you read this?'),
+      h('div', { class: 'hero' }, speakBtn(w.cy), h('div', { class: 'word' }, cy(w.cy)), h('div', { class: 'emoji', style: 'font-size:34px;margin-top:6px' }, w.emoji)),
+      optButtons(q.opts, o => o, o => o === w.lat, () => wordDetail(w), w.lat.length > 9 ? 'small' : ''));
+  }
+  if (q.type === 'build') {
+    const w = q.w;
+    const target = [...w.cy];
+    const chosen = [];
+    const slots = h('div', { class: 'slots' });
+    const tiles = q.tiles.map((t, i) => h('button', { class: 'tile', onclick: () => {
+      if (answered || chosen.includes(i)) return;
+      sfx.tap(); chosen.push(i); draw();
+      if (chosen.length === target.length) {
+        const got = chosen.map(j => q.tiles[j]).join('');
+        setTimeout(() => done(got.toLowerCase() === w.cy.toLowerCase(), h('span', null, wordDetail(w), got.toLowerCase() === w.cy.toLowerCase() ? '' : h('span', null, h('br'), 'You spelled: ', cy(got)))), 150);
+      }
+    } }, cy(t)));
+    function draw() {
+      slots.innerHTML = '';
+      if (!chosen.length) slots.append(h('span', { style: 'color:var(--muted);align-self:center' }, 'Tap the letters in order…'));
+      chosen.forEach((j, k) => slots.append(h('button', { class: 'slot-tile', onclick: () => { if (answered) return; chosen.splice(k, 1); draw(); } }, cy(q.tiles[j]))));
+      tiles.forEach((t, i) => t.classList.toggle('used', chosen.includes(i)));
+    }
+    draw();
+    return h('div', null,
+      h('div', { class: 'prompt' }, 'Spell it in Cyrillic!'),
+      h('div', { class: 'hero', style: 'padding:14px' }, h('div', { class: 'emoji' }, w.emoji), h('div', { style: 'font-size:26px;font-weight:800;color:var(--blue)' }, w.lat), h('div', { class: 'hint', style: 'margin-top:2px' }, w.en)),
+      slots, h('div', { class: 'tiles' }, tiles));
+  }
+  if (q.type === 'type') {
+    const w = q.w;
+    const input = h('input', { class: 'typebox', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', placeholder: 'Type in Latin letters', 'aria-label': 'Your answer',
+      onkeydown: e => { if (e.key === 'Enter') check(); } });
+    const btn = h('button', { class: 'btn', onclick: () => check() }, 'Check');
+    function check() {
+      const v = input.value;
+      if (!v.trim()) return input.focus();
+      input.blur();
+      const exact = norm(v) === norm(w.lat);
+      const close = plain(v) === plain(w.lat);
+      done(exact || close, h('span', null, wordDetail(w),
+        !exact && close ? h('span', null, h('br'), '👀 Watch the little marks: ', h('b', null, w.lat)) : null));
+    }
+    const dia = h('div', { class: 'dia' }, ['č', 'ć', 'š', 'ž', 'đ'].map(d => h('button', { onclick: () => { input.value += d; input.focus(); } }, d)));
+    setTimeout(() => input.focus(), 250);
+    return h('div', null,
+      h('div', { class: 'prompt' }, 'Type it in Latin letters'),
+      h('div', { class: 'hero' }, speakBtn(w.cy), h('div', { class: 'word' }, cy(w.cy))),
+      input, dia, btn);
+  }
+}
+
+function feedback(ok, detail, onNext) {
+  const [sr, en] = pick(ok ? PRAISE : COMFORT);
+  const btn = h('button', { class: 'btn ' + (ok ? '' : 'red'), onclick: () => { sheet.remove(); onNext(); } }, 'Continue');
+  const sheet = h('div', { class: 'sheet ' + (ok ? 'good' : 'bad') }, h('div', { class: 'sheet-inner' },
+    h('h3', null, ok ? '✓ ' : '✗ ', cy(sr), ' ', h('span', { style: 'font-weight:600;font-size:16px' }, en)),
+    h('p', { class: 'detail' }, ok ? '' : 'Answer: ', detail),
+    btn));
+  document.body.append(sheet);
+  btn.focus({ preventScroll: true });
+}
+
+/* ---------- alphabet chart ---------- */
+function alphabet() {
+  const grid = h('div', { class: 'grid' }, LETTERS.map(x => h('button', { class: 'cell ' + mastery(x.l), onclick: () => letterModal(x) },
+    cy(x.U + x.l), h('span', { class: 'l' }, x.lat))));
+  const m = LETTERS.filter(x => mastery(x.l) === 'mastered').length;
+  app.append(h('div', { class: 'screen' },
+    h('h1', null, cy('Азбука'), ' ', h('span', { style: 'color:var(--muted);font-size:18px' }, '· the alphabet')),
+    h('p', { class: 'lead' }, `All 30 letters. Tap one to learn more. You’ve mastered ${m} of 30.`),
+    h('div', { class: 'legend' },
+      h('span', null, h('i', { style: 'background:var(--surface);border:1px solid var(--border)' }), 'Not yet'),
+      h('span', null, h('i', { style: 'background:var(--gold)' }), 'Learning'),
+      h('span', null, h('i', { style: 'background:var(--green)' }), 'Mastered')),
+    grid,
+    h('h2', null, 'Same word, two alphabets'),
+    h('div', { class: 'card', style: 'text-align:left' },
+      h('p', { style: 'margin:0 0 8px;line-height:1.45' }, 'Serbian is written in both Cyrillic and Latin, and every letter matches one-to-one:'),
+      ['Београд', 'Ђоковић', 'шаргарепа', 'љубав'].map(s => { const w = WORDS.find(x => x.cy === s); return exampleRow(w); }))), nav('abc'));
+}
+function letterModal(x) {
+  const ex = WORDS.filter(w => w.letters.includes(x.l)).sort((a, b) => a.cy.length - b.cy.length).slice(0, 4);
+  const r = S.letters[x.l];
+  speak(x.l);
+  modal(
+    h('div', { class: 'card', style: 'box-shadow:none;margin:0' },
+      speakBtn(x.l),
+      h('div', { class: 'big' }, cy(x.U), h('small', null, cy(x.l))),
+      h('div', { class: 'lat' }, '= ', x.lat),
+      h('div', { class: 'hint' }, 'Sounds ', x.hint),
+      h('div', { class: 'tip', html: '💡 ' + x.tip }),
+      h('div', { class: 'examples' }, ex.map(exampleRow)),
+      r && (r.r + r.w) ? h('p', { class: 'hint' }, `Your score: ${r.r} right · ${r.w} wrong`) : null),
+    close => h('button', { class: 'btn ghost', onclick: close }, 'Close'));
+}
+
+/* ---------- play hub ---------- */
+function play() {
+  const pool = gamePool();
+  const g = (icon, bg, title, sub, best, to) => h('button', { class: 'game', onclick: () => go(to) },
+    h('span', { class: 'gi', style: `background:${bg}` }, icon),
+    h('span', null, h('b', null, title), h('small', null, sub)),
+    best ? h('span', { class: 'best' }, best) : null);
+  app.append(h('div', { class: 'screen' },
+    statsBar(),
+    h('h1', null, 'Play ', cy('& вежбај')),
+    h('p', { class: 'lead' }, 'Games use the ', h('b', null, pool.length), ' letters you’ve unlocked so far: ', cy(pool.map(l => BY[l].U).join(' '))),
+    g('⚡', '#ffe3a3', 'Speed Round', '60 seconds. How many letters can you get? Build combos!', S.best.speed ? '🏆 ' + S.best.speed : '', '#game-speed'),
+    g('🃏', '#cfe2fb', 'Memory Match', 'Flip cards and match Cyrillic to Latin — or words to pictures.', S.best.match ? '🏆 ' + S.best.match + ' moves' : '', '#game-match'),
+    g('🧩', '#d6f3e1', 'Word Builder', 'Spell words with letter tiles. 3 lives — how far can you go?', S.best.build ? '🏆 ' + S.best.build : '', '#game-build'),
+    g('🔁', '#fbd5d7', 'Quick Review', 'A short mixed session focused on the letters you miss most.', '', '#review')), nav('play'));
+}
+
+/* ---------- game: speed round ---------- */
+function speedGame() {
+  const pool = gamePool();
+  const DURATION = 60;
+  let score = 0, combo = 0, right = 0, left = DURATION, over = false, started = false;
+  const hud = h('div', { class: 'hud' });
+  const timer = h('i', { style: 'width:100%' });
+  const area = h('div');
+  let tick = null;
+  cleanup = () => { over = true; clearInterval(tick); };
+  const mult = () => Math.min(5, 1 + Math.floor(combo / 3));
+  function drawHud() {
+    hud.innerHTML = '';
+    hud.append(h('span', null, '⚡ ', score), h('span', { class: 'combo' + (mult() >= 3 ? ' hot' : '') }, mult() > 1 ? `🔥 x${mult()}` : ''), h('span', null, '⏱ ', left, 's'));
+  }
+  function nextQ() {
+    if (over) return;
+    const l = pick(pool);
+    const q = Math.random() < 0.65 ? Q.lts(l, pool) : Q.stl(l, pool);
+    const x = q.x;
+    area.innerHTML = '';
+    const isLts = q.type === 'lts';
+    area.append(
+      h('div', { class: 'hero', style: 'padding:14px' }, isLts ? h('div', { class: 'big' }, cy(x.U), h('small', null, cy(x.l))) : h('div', { class: 'big', style: 'color:var(--blue)' }, x.lat)),
+      h('div', { class: 'opts' }, q.opts.map(o => h('button', { class: 'opt', onclick: e => {
+        if (over || e.currentTarget.disabled) return;
+        const ok = isLts ? o === x.lat : o === x.l;
+        e.currentTarget.classList.add(ok ? 'right' : 'wrong');
+        area.querySelectorAll('.opt').forEach(b => { b.disabled = true; });
+        rec(x.l, ok);
+        if (ok) { combo++; right++; score += mult(); sfx.good(); } else { combo = 0; sfx.bad(); }
+        drawHud();
+        setTimeout(nextQ, ok ? 220 : 650);
+      } }, isLts ? o : cy(BY[o].U + ' ' + BY[o].l)))));
+  }
+  function start() {
+    started = true;
+    drawHud(); nextQ();
+    tick = setInterval(() => {
+      left--; drawHud();
+      timer.style.width = (left / DURATION * 100) + '%';
+      if (left <= 0) end();
+    }, 1000);
+  }
+  function end() {
+    over = true; clearInterval(tick);
+    const isBest = score > S.best.speed;
+    if (isBest) S.best.speed = score;
+    addXP(Math.min(40, right * 2)); save();
+    sfx.win(); if (isBest) confetti();
+    gameOver('⚡', isBest ? 'New high score!' : 'Time’s up!', [['Score', score, 'var(--gold)'], ['Correct', right, 'var(--green)'], ['Best', S.best.speed, 'var(--red)']], '#game-speed');
+  }
+  app.append(h('div', { class: 'screen full' },
+    h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#play') }, '✕'), h('b', null, 'Speed Round')),
+    hud, h('div', { class: 'timer' }, timer), area));
+  area.append(h('div', { class: 'card' }, h('div', { class: 'emoji' }, '⚡'), h('h2', null, 'Ready?'),
+    h('p', { class: 'lead' }, 'Match letters and sounds as fast as you can. Every 3 in a row raises your combo multiplier!'),
+    h('button', { class: 'btn', onclick: () => { if (!started) start(); } }, 'Start!')));
+}
+
+function gameOver(icon, title, boxes, again) {
+  app.innerHTML = '';
+  app.append(h('div', { class: 'screen full' },
+    h('div', { class: 'result' },
+      h('div', { class: 'me' }, '🦔', icon),
+      h('h1', null, title),
+      h('div', { class: 'boxes' }, boxes.map(([k, v, c]) => h('div', { class: 'box', style: 'background:' + c }, h('div', null, k), h('div', null, v))))),
+    h('div', { class: 'spacer' }),
+    h('button', { class: 'btn', onclick: () => go(again) }, 'Play again'),
+    h('button', { class: 'btn ghost', style: 'margin-top:12px', onclick: () => go('#play') }, 'Back')));
+}
+
+/* ---------- game: memory match ---------- */
+let matchMode = 'letters';
+function matchGame() {
+  const pool = gamePool();
+  const words = WORDS.filter(w => w.letters.every(l => pool.includes(l)) && w.cy.length <= 7);
+  const pairs = matchMode === 'letters'
+    ? shuffle(pool).slice(0, 6).map(l => [cy(BY[l].U + BY[l].l), BY[l].lat, l])
+    : shuffle(words).slice(0, 6).map(w => [cy(w.cy), w.emoji, w.cy]);
+  const cards = shuffle(pairs.flatMap(([a, b, key]) => [{ face: a, key, small: matchMode === 'words' }, { face: b, key, small: false }]));
+  let open = [], moves = 0, found = 0, lock = false;
+  const hud = h('div', { class: 'hud' });
+  const drawHud = () => { hud.innerHTML = ''; hud.append(h('span', null, '🃏 Moves: ', moves), h('span', null, `✅ ${found} / 6`)); };
+  const grid = h('div', { class: 'memo' }, cards.map(c => {
+    const el = h('button', { class: 'mcard' + (c.small ? ' small' : ''), onclick: () => {
+      if (lock || c.ok || open.includes(c)) return;
+      sfx.flip();
+      el.classList.add('up'); open.push(c); c.el = el;
+      if (open.length === 2) {
+        moves++; lock = true;
+        const [a, b] = open;
+        if (a.key === b.key) {
+          setTimeout(() => {
+            a.ok = b.ok = true; a.el.classList.add('ok'); b.el.classList.add('ok');
+            open = []; lock = false; found++; sfx.good(); drawHud();
+            if (matchMode === 'letters') rec(a.key, true);
+            if (found === 6) win();
+          }, 300);
+        } else {
+          setTimeout(() => { a.el.classList.remove('up'); b.el.classList.remove('up'); open = []; lock = false; }, 850);
+        }
+        drawHud();
+      }
+    } }, c.face);
+    return el;
+  }));
+  function win() {
+    const key = matchMode === 'letters' ? 'match' : 'matchW';
+    const isBest = !S.best[key] || moves < S.best[key];
+    if (isBest) S.best[key] = moves;
+    addXP(20); save();
+    sfx.win(); confetti();
+    setTimeout(() => gameOver('🃏', isBest ? 'New record!' : 'All matched!', [['Moves', moves, 'var(--gold)'], ['Pairs', 6, 'var(--green)'], ['Best', S.best[key], 'var(--red)']], '#game-match'), 600);
+  }
+  drawHud();
+  const seg = h('div', { class: 'seg' },
+    h('button', { class: matchMode === 'letters' ? 'on' : '', onclick: () => { matchMode = 'letters'; route(); } }, 'Letters'),
+    h('button', { class: matchMode === 'words' ? 'on' : '', onclick: () => { if (words.length < 6) return toast('Finish more lessons to unlock word mode!'); matchMode = 'words'; route(); } }, 'Words'));
+  app.append(h('div', { class: 'screen full' },
+    h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#play') }, '✕'), h('b', null, 'Memory Match')),
+    seg, hud, grid));
+}
+
+/* ---------- game: word builder ---------- */
+function buildGame() {
+  const pool = gamePool();
+  const words = WORDS.filter(w => w.letters.every(l => pool.includes(l)) && w.cy.length <= 8);
+  let lives = 3, score = 0, alive = true;
+  let bag = shuffle(words);
+  cleanup = () => { alive = false; };
+  function round() {
+    if (!alive) return;
+    if (!bag.length) bag = shuffle(words);
+    const w = bag.pop();
+    app.innerHTML = '';
+    app.append(h('div', { class: 'screen full' },
+      h('div', { class: 'qtop' }, h('button', { class: 'x', onclick: () => go('#play') }, '✕'), h('b', null, 'Word Builder')),
+      h('div', { class: 'hud' }, h('span', null, '🧩 ', score), h('span', null, '❤️'.repeat(lives) + '🤍'.repeat(3 - lives))),
+      renderQ(Q.build(w, pool), (ok, detail) => {
+        if (ok) { score++; sfx.good(); w.letters.forEach(l => rec(l, true)); } else { lives--; sfx.bad(); }
+        feedback(ok, detail, () => lives > 0 ? round() : end());
+      })));
+  }
+  function end() {
+    const isBest = score > S.best.build;
+    if (isBest) S.best.build = score;
+    addXP(Math.min(40, score * 4)); save();
+    sfx.win(); if (isBest) confetti();
+    gameOver('🧩', isBest ? 'New high score!' : 'Game over!', [['Words', score, 'var(--gold)'], ['XP', '+' + Math.min(40, score * 4), 'var(--green)'], ['Best', S.best.build, 'var(--red)']], '#game-build');
+  }
+  round();
+}
+
+/* ---------- reading room ---------- */
+let readFilter = 'all';
+const readOpts = { lat: false, en: false };
+function levelDots(n) { return '●'.repeat(n) + '○'.repeat(3 - n); }
+
+function readingList() {
+  const filters = [['all', 'All'], ['easy', 'Easy'], ['poem', 'Poems'], ['news', 'News'], ['prose', 'Classics']];
+  const list = READINGS.filter(r => readFilter === 'all' || r.kind === readFilter);
+  const done = READINGS.filter(r => S.read[r.id]).length;
+  app.append(h('div', { class: 'screen' },
+    statsBar(),
+    h('h1', null, cy('Читај'), ' ', h('span', { style: 'color:var(--muted);font-size:18px' }, '· read')),
+    h('p', { class: 'lead' }, 'Real Serbian in Cyrillic: classic poems, a famous humorist and the news. Tap any word to see how it’s read and what it means. ', h('b', null, `${done} / ${READINGS.length} read.`)),
+    h('div', { class: 'chips' }, filters.map(([k, t]) => h('button', { class: readFilter === k ? 'on' : '', onclick: () => { readFilter = k; route(); } }, t))),
+    list.map(r => h('button', { class: 'game read-item', onclick: () => go('#read-' + r.id) },
+      h('span', { class: 'gi', style: `background:${({ easy: '#d6f3e1', poem: '#cfe2fb', prose: '#fbd5d7', news: '#ffe3a3' })[r.kind]}` }, r.emoji),
+      h('span', null,
+        h('b', null, cy(r.title)),
+        h('small', null, r.en),
+        h('small', { class: 'meta' }, KIND_LABEL[r.kind], ' · ', h('span', { class: 'dots', title: 'Difficulty' }, levelDots(r.level)), r.author ? [' · ', cy(r.author)] : null)),
+      S.read[r.id] ? h('span', { class: 'best' }, '✅') : null)),
+    h('p', { class: 'hint center', style: 'margin-top:18px' }, 'Poems and the Nušić excerpt are the original texts, from Serbian Wikisource (public domain). News items are short easy-Serbian versions of real RTS reports — tap through to read the full article on rts.rs when you’re online.')),
+    nav('read'));
+}
+
+function reader(id) {
+  const r = READINGS.find(x => x.id === id);
+  if (!r) return go('#read');
+  const stanzas = r.text.split('\n\n'), trs = r.tr.split('\n\n');
+  const body = h('div', { class: 'reading' + (r.kind === 'poem' || r.kind === 'easy' ? ' verse' : '') });
+  const pop = h('div', { class: 'wordpop', hidden: true });
+
+  function lookup(word) {
+    const w = word.toLowerCase();
+    for (const [k, v] of r.gloss) {
+      if (k.toLowerCase().split(' / ').includes(w) || k.toLowerCase() === w) return v;
+    }
+    const found = WORDS.find(x => x.cy.toLowerCase() === w) || PHRASES.find(x => norm(x.cy) === w);
+    if (found) return found.en;
+    // Serbian words change their endings (кишо, лептирићу…): try matching the stem.
+    const cands = [...r.gloss.flatMap(([k, v]) => k.toLowerCase().split(' / ').filter(x => !x.includes(' ')).map(x => [x, v])),
+                   ...WORDS.map(x => [x.cy.toLowerCase(), x.en])];
+    let best = null;
+    for (const [k, v] of cands) {
+      const stem = k.length >= 5 ? k.slice(0, -1) : k;
+      if (stem.length >= 3 && w.startsWith(stem) && w.length - k.length <= 4 && (!best || k.length > best[0].length)) best = [k, v];
+    }
+    return best ? `${best[1]} (a form of ${best[0]})` : null;
+  }
+  function showWord(word) {
+    sfx.tap();
+    speak(word);
+    const m = lookup(word);
+    pop.hidden = false;
+    pop.innerHTML = '';
+    pop.append(
+      h('div', null, cy(word, 'pw'), ' ', h('b', { class: 'pl' }, translit(word))),
+      h('div', { class: 'pm' }, m ? m : 'Not in this text’s word list. Turn on English to see the whole translation.'),
+      h('button', { class: 'x', 'aria-label': 'Close', onclick: () => { pop.hidden = true; } }, '✕'));
+  }
+  function wordSpans(line) {
+    return line.split(/([Ѐ-ӿ]+)/).map((part, i) => i % 2
+      ? h('span', { class: 'w', onclick: () => showWord(part) }, part)
+      : part);
+  }
+  function draw() {
+    body.innerHTML = '';
+    stanzas.forEach((st, i) => {
+      const block = h('div', { class: 'stanza' });
+      st.split('\n').forEach(line => {
+        if (line.startsWith('@')) { block.append(h('div', { class: 'speaker' }, cy(line.slice(1)))); return; }
+        block.append(h('div', { class: 'line' }, h('span', { class: 'cy', lang: 'sr-Cyrl' }, wordSpans(line)),
+          readOpts.lat ? h('div', { class: 'latline' }, translit(line)) : null));
+      });
+      if (readOpts.en && trs[i]) {
+        block.append(h('div', { class: 'trans' }, trs[i].split('\n').map(l => l.startsWith('@') ? h('div', { class: 'speaker' }, l.slice(1)) : h('div', null, l))));
+      }
+      body.append(block);
+    });
+  }
+  const toggle = (key, label) => {
+    const b = h('button', { class: readOpts[key] ? 'on' : '', onclick: () => { readOpts[key] = !readOpts[key]; b.classList.toggle('on', readOpts[key]); draw(); } }, label);
+    return b;
+  };
+  draw();
+
+  const doneBtn = h('button', { class: 'btn', onclick: () => {
+    if (!S.read[r.id]) {
+      S.read[r.id] = true; addXP(15); save();
+      sfx.win(); confetti(60);
+      setTimeout(() => toast('📖 +15 XP — ' + pick(PRAISE)[0]), 60); // after the route change clears old toasts
+    }
+    go('#read');
+  } }, S.read[r.id] ? 'Done ✓' : 'I read it! +15 XP');
+
+  app.append(h('div', { class: 'screen full reader', onclick: e => { if (!e.target.closest('.w')) pop.hidden = true; } },
+    h('div', { class: 'qtop' }, h('button', { class: 'x', 'aria-label': 'Back', onclick: () => go('#read') }, '←'),
+      h('span', { class: 'meta' }, KIND_LABEL[r.kind], ' · ', levelDots(r.level))),
+    h('div', { class: 'card read-card' },
+      speakBtn(r.text.replace(/^@.*$/gm, '')),
+      h('div', { class: 'emoji' }, r.emoji),
+      h('h1', { style: 'margin:6px 0 2px' }, cy(r.title)),
+      h('div', { class: 'hint', style: 'margin-top:0' }, r.en),
+      r.author ? h('div', { class: 'author' }, cy(r.author)) : null),
+    h('div', { class: 'chips' }, toggle('lat', 'Latin letters'), toggle('en', 'English')),
+    h('p', { class: 'hint', style: 'margin:0 0 10px' }, '👆 Tap any word.'),
+    body,
+    h('details', { class: 'gloss' }, h('summary', null, 'Word list (', r.gloss.length, ')'),
+      r.gloss.map(([k, v]) => h('div', { class: 'gl' }, cy(k), h('span', { class: 'pl' }, translit(k)), h('span', null, v)))),
+    h('p', { class: 'source' }, r.source, r.url ? [' · ', h('a', { href: r.url, target: '_blank', rel: 'noopener' }, r.kind === 'news' ? 'Full article on RTS ↗' : 'Source ↗')] : null),
+    h('div', { class: 'spacer' }),
+    doneBtn), pop);
+}
+
+/* ---------- settings ---------- */
+function settings() {
+  const sw = (key, onChange) => {
+    const b = h('button', { class: 'switch' + (S.settings[key] ? ' on' : ''), role: 'switch', 'aria-checked': String(S.settings[key]), onclick: () => {
+      S.settings[key] = !S.settings[key]; save();
+      b.classList.toggle('on', S.settings[key]); b.setAttribute('aria-checked', String(S.settings[key]));
+      onChange && onChange();
+    } });
+    return b;
+  };
+  const row = (title, sub, ctrl) => h('div', { class: 'set-row' }, h('div', null, h('b', null, title), sub ? h('small', null, sub) : null), ctrl);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  app.append(h('div', { class: 'screen' },
+    h('h1', null, 'Settings'),
+    h('div', { class: 'set' },
+      row('Sound effects', 'Dings, buzzes and fanfares', sw('sfx', () => sfx.good())),
+      row('Read words aloud', srVoice ? `Uses your phone’s Serbian voice (${srVoice.name})` : 'Your phone has no Serbian voice installed, so this is off. Everything else works fine!', sw('voice')),
+      row('Unlock all lessons', 'Skip ahead if you already know some letters', sw('unlockAll'))),
+    h('div', { class: 'set' },
+      row('Total XP', null, h('b', null, S.xp)),
+      row('Best streak', null, h('b', null, '🔥 ' + S.streak.best)),
+      row('Lessons completed', null, h('b', null, `${LESSONS.filter(l => stars(l.id)).length} / ${LESSONS.length}`)),
+      row('Reset progress', 'Start over from the very beginning', h('button', { class: 'btn red', style: 'width:auto;padding:10px 14px;font-size:14px', onclick: () =>
+        confirmBox('Erase all progress? This can’t be undone.', 'Erase everything', () => { localStorage.removeItem(KEY); S = clone(DEFAULTS); go('#learn'); }) }, 'Reset'))),
+    h('h2', null, standalone ? '✅ Installed' : '📲 Use it offline'),
+    h('div', { class: 'set help' },
+      standalone ? h('p', null, 'You’re running the installed app — it works without internet.') : null,
+      h('h3', null, 'iPhone / iPad (Safari)'),
+      h('ol', null, h('li', null, 'Tap the Share button (square with an arrow).'), h('li', null, 'Choose “Add to Home Screen”.'), h('li', null, 'Open Азбука from your home screen — it works offline.')),
+      h('h3', null, 'Android (Chrome)'),
+      h('ol', null, h('li', null, 'Tap the ⋮ menu.'), h('li', null, 'Choose “Install app” or “Add to Home screen”.'), h('li', null, 'Open it from your home screen — no internet needed.')),
+      h('p', { style: 'color:var(--muted);font-size:13px' }, 'Your progress is saved on this device only.')),
+    h('p', { class: 'center', style: 'color:var(--muted);font-size:13px' }, cy('Срећно!'), ' (Good luck!) — made with 🦔')), nav('options'));
+}
+
+/* ======================================================================
+   START
+   ====================================================================== */
+route();
+try {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} });
+  }
+} catch {} // sandboxed frames (e.g. Claude artifacts) refuse service workers
+</script>
+</body>
+</html>
